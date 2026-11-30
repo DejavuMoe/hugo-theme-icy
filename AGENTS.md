@@ -8,7 +8,7 @@ Rules for AI agents and contributors working on **Icy**, a Hugo theme (MIT, http
 - `exampleSite/` — demo and documentation site (https://icy.zsh.moe/), deployed by Cloudflare Pages with `exampleSite/build.sh`. English `*.md`, Simplified Chinese `*.zh-cn.md` beside it. `content/docs/` is the reference, `content/posts/` the showcase. Its own `go.mod` keeps it out of Hugo Module downloads.
 - `tools/protect/` — `seal.mjs`, `verify.mjs`, `preview.mjs` for protected posts (Node standard library only).
 - `tools/ci/` — code checks: `budget.mjs` (size budgets) and `i18n.mjs` (translation keys) use the Node standard library; Biome, html-validate and Lighthouse CI come from its `package.json`, the only npm dependencies in the repository.
-- `.github/` — CI (`ci.yml`), weekly link check, releases from version tags, Dependabot, issue templates.
+- `.github/` — CI (`ci.yml`), releases from version tags, Dependabot, issue templates.
 - `images/` — `screenshot.png` (1500×1000) and `tn.png` (900×600), the same capture of the demo home page.
 
 ## Commands
