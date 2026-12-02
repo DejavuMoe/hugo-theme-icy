@@ -107,10 +107,23 @@
   margin-block-start: var(--space-2);
 }
 
+/* With scripting, audio-player.js swaps the native player for the seek bar.
+   Until then the native player holds the seek bar's place, unseen, so the
+   card keeps its height (no layout shift). */
+@media (scripting: enabled) {
+  .audio-player .media-native {
+    visibility: hidden;
+    block-size: 1.5rem;
+    margin-block-start: var(--space-1);
+  }
+}
+
 .media-progress {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  /* As tall as the seek bar, also in playlist rows that hide it. */
+  min-block-size: 1.5rem;
   margin-block-start: var(--space-1);
 }
 

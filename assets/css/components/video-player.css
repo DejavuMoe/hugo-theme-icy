@@ -20,7 +20,7 @@
 
 .video-frame {
   /* Tall clips are capped in height; the frame narrows to keep their ratio. */
-  --video-max-block: min(80dvb, 42rem);
+  --video-max-block: min(80svb, 42rem);
 
   position: relative;
   inline-size: min(100%, var(--video-max-block) * var(--ratio-value, 1.7778));

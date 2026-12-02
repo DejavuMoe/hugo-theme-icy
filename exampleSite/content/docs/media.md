@@ -263,7 +263,7 @@ A player for MP4, WebM and other files the browser can play.
 | `src` | required | The video file. |
 | `poster` | — | Poster image. |
 | `title` | — | Caption, also the accessible name. |
-| `ratio` | Poster's shape, or `16/9` | Aspect ratio such as `4/3`. Without it, the frame adopts the video's shape once it loads. |
+| `ratio` | Poster's shape, or `16/9` | Aspect ratio such as `4/3`. Without it, the frame adopts the video's shape once it loads. Set it for a clip that isn't 16:9 and has no poster, so the page doesn't move. |
 | `preload` | `metadata` | `metadata`, `none` or `auto`. |
 | `autoplay` | `false` | Play on load. Implies `muted`. |
 | `loop` | `false` | Start again at the end. |

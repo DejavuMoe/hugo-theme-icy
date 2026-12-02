@@ -111,7 +111,7 @@
 
   & .media-frame img {
     inline-size: 100%;
-    max-block-size: 70dvb;
+    max-block-size: 70svb;
     object-fit: cover;
   }
 }

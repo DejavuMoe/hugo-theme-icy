@@ -40,7 +40,7 @@
     {{- range $i, $f := $formats }}
     {{- $n := add $i 1 }}
     <button class="tabs-tab" type="button" role="tab" id="{{ $id }}-tab-{{ $n }}" aria-controls="{{ $id }}-panel-{{ $n }}"
-      aria-selected="{{ eq $n 1 }}" tabindex="{{ cond (eq $n 1) 0 -1 }}">{{ $f.label }}</button>
+      aria-selected="{{ eq $n 1 }}" tabindex="{{ cond (eq $n 1) 0 -1 }}"><span class="tabs-tab-label" data-label="{{ $f.label }}"><span>{{ $f.label }}</span></span></button>
     {{- end }}
   </div>{{ "<!--/ui-->" | safeHTML }}
   {{- range $i, $f := $formats }}

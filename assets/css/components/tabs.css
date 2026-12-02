@@ -52,6 +52,23 @@
   }
 }
 
+/* The label is as wide as its selected (heavier) weight, so selecting a tab
+   does not nudge the tabs beside it. */
+.tabs-tab-label {
+  display: inline-grid;
+
+  & > *,
+  &::after {
+    grid-area: 1 / 1;
+  }
+
+  &::after {
+    content: attr(data-label);
+    font-weight: var(--weight-medium);
+    visibility: hidden;
+  }
+}
+
 .tabs-panel {
   padding: var(--space-4) var(--space-5) var(--space-5);
 

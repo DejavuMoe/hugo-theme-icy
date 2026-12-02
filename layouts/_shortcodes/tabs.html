@@ -28,7 +28,8 @@
     {{- range $i, $title := $titles }}
     {{- $n := add $i 1 }}
     <button class="tabs-tab" type="button" role="tab" id="{{ $id }}-tab-{{ $n }}" aria-controls="{{ $id }}-panel-{{ $n }}"
-      aria-selected="{{ eq $n $active }}" tabindex="{{ cond (eq $n $active) 0 -1 }}">{{ $title | $.Page.RenderString }}</button>
+      aria-selected="{{ eq $n $active }}" tabindex="{{ cond (eq $n $active) 0 -1 }}">
+      {{- $label := $title | $.Page.RenderString }}<span class="tabs-tab-label" data-label="{{ $label | plainify | htmlUnescape }}"><span>{{ $label }}</span></span></button>
     {{- end }}
   </div>{{ "<!--/ui-->" | safeHTML }}
   {{ $inner | safeHTML }}
