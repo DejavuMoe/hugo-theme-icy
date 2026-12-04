@@ -2,8 +2,9 @@ name: Release
 
 # Pushing a signed version tag (v1.2.3) publishes a GitHub release titled
 # "Icy 1.2.3" whose notes are the tag's message. Start the message with the
-# notes themselves, not a title line. --cleanup=verbatim keeps Markdown
-# headings, which Git would otherwise strip as comments:
+# notes themselves, not a title line. The notes must be bilingual with
+# matching "- " bullets under `## English` then `## 简体中文`.
+# --cleanup=verbatim keeps Markdown headings, which Git would otherwise strip:
 #   git tag -s v1.2.3 --cleanup=verbatim -F notes.md && git push origin v1.2.3
 on:
   push:
@@ -18,10 +19,45 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify release tag notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node -e '
+          const { execFileSync } = require("node:child_process");
+          const notes = execFileSync("git", ["tag", "-l", "--format=%(contents)", process.env.TAG], { encoding: "utf8" }).replace(/\r\n/g, "\n").trim();
+          if (!notes.startsWith("## English\n")) {
+            console.error("Tag message must start with \"## English\".");
+            process.exit(1);
+          }
+          const zhIdx = notes.indexOf("\n## 简体中文\n");
+          if (zhIdx === -1) {
+            console.error("Tag message must contain \"## 简体中文\" after \"## English\".");
+            process.exit(1);
+          }
+          const enBullets = (notes.slice(0, zhIdx).match(/^- .+/gm) || []).length;
+          const zhBullets = (notes.slice(zhIdx).match(/^- .+/gm) || []).length;
+          if (enBullets === 0 || enBullets !== zhBullets) {
+            console.error(`English (${enBullets}) and Chinese (${zhBullets}) sections must have the same non-zero bullet count.`);
+            process.exit(1);
+          }
+          console.log(`OK: ${enBullets} bilingual release note bullets verified.`);
+          '
+      - name: CI passed on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          conclusion="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --json conclusion --jq ".[0].conclusion // \"none\"")"
+          if [ "$conclusion" != success ]; then
+            echo "::error::CI has not passed on $SHA (latest run: $conclusion). Tag a commit whose CI is green."
+            exit 1
+          fi
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}

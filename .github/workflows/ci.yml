@@ -35,6 +35,10 @@ jobs:
           fi
       - name: Translation keys
         run: node tools/ci/i18n.mjs
+      - name: Repo lint
+        run: node tools/ci/repo-lint.mjs
+      - name: Repo lint tests
+        run: node --test tools/ci/repo-lint.test.mjs
       - run: npm ci --prefix tools/ci
       - name: Biome (JavaScript and CSS)
         run: tools/ci/node_modules/.bin/biome ci --reporter=github
@@ -61,6 +65,9 @@ jobs:
           hugo-version: ${{ matrix.hugo }}
       - name: Size budgets
         run: node tools/ci/budget.mjs exampleSite/public
+      - name: Built site checks
+        if: matrix.hugo == 'latest'
+        run: node tools/ci/repo-lint.mjs --site exampleSite/public
       - name: HTML validation
         if: matrix.hugo == 'latest'
         run: |

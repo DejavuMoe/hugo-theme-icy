@@ -31,10 +31,10 @@
     toc = true            # per page: front matter `toc = false`
     tocMinHeadings = 2
     tocMaxLevel = 3
-    readingTime = true
-    wordCount = true
+    readingTime = true    # site-wide only (per page `hideMeta = true` hides the whole meta line)
+    wordCount = true      # site-wide only
     cover = true                # show the cover (front matter `images` / bundle *cover*); per page `hideCover = true`
-    imageViewer = true
+    imageViewer = true    # per image: figure `zoom=false`
     # Copyright card on original posts (front matter `original = false` or `copyright = false` hides it)
     # [params.article.copyright]
     #   license = "CC BY-NC-SA 4.0"
