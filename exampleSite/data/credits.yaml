@@ -170,3 +170,11 @@
   source: https://blog.dejavu.moe/
   licence: Used with permission
   licenceURL: ""
+
+# Sticker drawn for the demo (posts/images-and-galleries).
+- file: content/posts/images-and-galleries/grin.webp
+  title: Grinning face sticker
+  author: Dejavu Moe
+  source: https://github.com/DejavuMoe/hugo-theme-icy
+  licence: MIT
+  licenceURL: https://github.com/DejavuMoe/hugo-theme-icy/blob/master/LICENSE

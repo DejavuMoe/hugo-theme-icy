@@ -253,11 +253,17 @@
 .ecoku-comments :is(.ecoku-secondary-button, .ecoku-smoji-trigger) {
   color: var(--color-text-muted);
 
-  &:not(:disabled):hover,
   &[aria-pressed="true"],
   &[aria-expanded="true"] {
     background-color: var(--color-bg);
     color: var(--color-heading);
+  }
+
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      background-color: var(--color-bg);
+      color: var(--color-heading);
+    }
   }
 
   &:disabled {

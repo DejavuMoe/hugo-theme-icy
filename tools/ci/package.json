@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Code checks for CI. The theme itself has no npm dependencies.",
   "scripts": {
-    "lint": "cd ../.. && biome ci",
+    "lint": "cd ../.. && biome ci && node tools/ci/repo-lint.mjs",
+    "test": "node --test repo-lint.test.mjs",
     "html": "html-validate --config htmlvalidate.json \"../../exampleSite/public/**/*.html\"",
     "lighthouse": "lhci autorun --config=lighthouserc.json; status=$?; node lighthouse-summary.mjs; exit $status"
   },
