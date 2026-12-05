@@ -115,7 +115,6 @@ a.media-frame:focus-visible {
   border: var(--rule);
   border-radius: var(--radius-l);
   background-color: var(--color-raised);
-  color: var(--color-text-muted);
   box-shadow: var(--shadow-float);
   pointer-events: none;
   opacity: 1;
@@ -127,9 +126,7 @@ a.media-frame:focus-visible {
 
   &:popover-open,
   &[data-open] {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-1);
+    display: block;
 
     @starting-style {
       opacity: 0;
@@ -147,14 +144,6 @@ a.media-frame:focus-visible {
     max-inline-size: none;
     object-fit: contain;
   }
-}
-
-.inline-zoom-label {
-  max-inline-size: 12rem;
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-  text-align: center;
-  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: no-preference) {
