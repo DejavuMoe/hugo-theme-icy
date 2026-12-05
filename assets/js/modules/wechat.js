@@ -326,8 +326,10 @@ export function initWeChat() {
     if (dialog.open) sizeDevice();
   }).observe(preview);
 
+  // Back (or any other move) away from #wechat closes the panel.
   const sync = () => {
     if (location.hash === HASH) open();
+    else if (dialog.open) dialog.close();
   };
   window.addEventListener("hashchange", sync);
   sync();

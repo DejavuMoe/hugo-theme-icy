@@ -65,38 +65,40 @@
   display: none;
 }
 
-@container page (inline-size >= 75rem) {
-  .toc-rail {
-    position: sticky;
-    inset-block-start: var(--space-6);
-    display: block;
-    grid-column: content-end / full-end;
-    grid-row: 2 / span 3;
-    align-self: start;
-    inline-size: min(var(--aside-width), 100% - var(--aside-gap) - var(--gutter));
-    max-block-size: calc(100dvb - 2 * var(--space-6));
-    margin-inline-start: var(--aside-gap);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* Scrolls itself to the current item (toc.js); no visible scrollbar. */
-    scrollbar-width: none;
-  }
+@supports selector(:popover-open) {
+  @container page (inline-size >= 75rem) {
+    .toc-rail {
+      position: sticky;
+      inset-block-start: var(--space-6);
+      display: block;
+      grid-column: content-end / full-end;
+      grid-row: 2 / span 3;
+      align-self: start;
+      inline-size: min(var(--aside-width), 100% - var(--aside-gap) - var(--gutter));
+      max-block-size: calc(100dvb - 2 * var(--space-6));
+      margin-inline-start: var(--aside-gap);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      /* Scrolls itself to the current item (toc.js); no visible scrollbar. */
+      scrollbar-width: none;
+    }
 
-  /* Only the current section's sub-headings unfold, so a long contents list
-     never runs past the screen. Without JS (no current item) the rail shows
-     the top level. */
-  .toc-rail .toc-list .toc-list {
-    block-size: 0;
-    overflow: clip;
-    visibility: hidden;
-    transition:
-      block-size var(--duration-base) var(--ease-out),
-      visibility var(--duration-base) allow-discrete;
-  }
+    /* Only the current section's sub-headings unfold, so a long contents list
+       never runs past the screen. Without JS (no current item) the rail shows
+       the top level. */
+    .toc-rail .toc-list .toc-list {
+      block-size: 0;
+      overflow: clip;
+      visibility: hidden;
+      transition:
+        block-size var(--duration-base) var(--ease-out),
+        visibility var(--duration-base) allow-discrete;
+    }
 
-  .toc-rail li:has(a[aria-current="location"]) > .toc-list {
-    block-size: auto;
-    visibility: visible;
+    .toc-rail li:has(a[aria-current="location"]) > .toc-list {
+      block-size: auto;
+      visibility: visible;
+    }
   }
 }
 
@@ -123,6 +125,11 @@
   box-shadow: var(--shadow-float);
   transform-origin: 100% 100%;
 
+  &:dir(rtl) {
+    inset-inline-end: max(var(--space-4), env(safe-area-inset-left));
+    transform-origin: 0 100%;
+  }
+
   &:popover-open {
     display: flex;
     flex-direction: column;
@@ -135,7 +142,8 @@
 
 .toc-sheet-scroll {
   min-block-size: 0;
-  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3);
+  padding-block: var(--space-4);
+  padding-inline: var(--space-3) var(--space-4);
   overflow-y: auto;
   overscroll-behavior: contain;
 
@@ -182,5 +190,19 @@
   .toc-sheet,
   .toc-sheet[popover]:popover-open {
     display: none;
+  }
+}
+
+/* Use the TOC already inside the article when there is no popover. */
+@supports not selector(:popover-open) {
+  .toc-fab,
+  .toc-sheet {
+    display: none;
+  }
+
+  .toc-rail {
+    display: block;
+    margin-block-end: var(--space-6);
+    opacity: 1;
   }
 }

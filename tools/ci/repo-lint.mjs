@@ -27,20 +27,29 @@ function posix(p) {
   return p.split(path.sep).join("/");
 }
 
+// runAllChecks walks the same trees many times; share one cache per run.
+let walkCache = null;
+
 async function walk(dir, { skipSiteOutputs = true } = {}) {
   if (!existsSync(dir)) return [];
-  const out = [];
-  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (SKIP_DIRS.has(entry.name)) {
-        if (entry.name === ".git" || entry.name === "node_modules" || skipSiteOutputs) continue;
+  const key = path.resolve(dir) + (skipSiteOutputs ? "" : "|all");
+  if (walkCache?.has(key)) return walkCache.get(key);
+  const pending = (async () => {
+    const out = [];
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (SKIP_DIRS.has(entry.name)) {
+          if (entry.name === ".git" || entry.name === "node_modules" || skipSiteOutputs) continue;
+        }
+        out.push(...(await walk(path.join(dir, entry.name), { skipSiteOutputs })));
+      } else {
+        out.push(path.join(dir, entry.name));
       }
-      out.push(...(await walk(path.join(dir, entry.name), { skipSiteOutputs })));
-    } else {
-      out.push(path.join(dir, entry.name));
     }
-  }
-  return out;
+    return out;
+  })();
+  if (walkCache) walkCache.set(key, pending);
+  return pending;
 }
 
 export async function checkLineEndings(root) {
@@ -401,7 +410,7 @@ export async function checkVersionSync(root) {
     const full = path.join(root, rel);
     if (!existsSync(full)) continue;
     const text = await fs.readFile(full, "utf8");
-    if (minHugo && !text.includes(minHugo)) {
+    if (minHugo && !containsVersion(text, minHugo)) {
       errors.push(`${rel}: Hugo minimum version "${minHugo}" out of sync with theme.toml.`);
     }
     for (const [browser, ver] of [
@@ -410,12 +419,28 @@ export async function checkVersionSync(root) {
       ["Firefox", firefox],
       ["Safari", safari],
     ]) {
-      if (ver && !text.includes(ver)) {
+      if (ver && !containsVersion(text, ver)) {
         errors.push(`${rel}: ${browser} target version "${ver}" out of sync with func/css-targets.html.`);
       }
     }
   }
   return errors;
+}
+
+function containsVersion(text, version) {
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`).test(text);
+}
+
+function mediaImpliesHover(header) {
+  const alternatives = header.replace(/^@media\b/i, "").split(",").map((part) => part.trim()).filter(Boolean);
+  return alternatives.length > 0 && alternatives.every((part) => /\bhover\s*:\s*hover\b/i.test(part));
+}
+
+// A block header also carries any declarations written before it, e.g.
+// "transition: …; @media (hover: hover)"; only the last part is the rule.
+function ruleOf(header) {
+  return header.slice(header.lastIndexOf(";") + 1).trim();
 }
 
 export function lintCssHover(cssText, relPath) {
@@ -480,12 +505,15 @@ export function lintCssHover(cssText, relPath) {
       bufLine = line;
     } else if (ch === "}") {
       const block = stack.pop();
-      if (block && /:hover\b/.test(block.header)) {
-        const inHoverMedia = stack.some((s) => /@media\b[\s\S]*\bhover\s*:\s*hover/i.test(s.header));
+      if (block) {
         const hasBg = /(?:^|;)\s*background(?:-color|-image)?\s*:/i.test(block.ownBody);
-        if (hasBg && !inHoverMedia) {
+        const chain = [...stack, block];
+        const rules = chain.map((entry) => ruleOf(entry.header));
+        const hover = hasBg ? rules.findLastIndex((rule) => rule && !rule.startsWith("@") && /:hover\b/.test(rule)) : -1;
+        const guarded = rules.some((rule) => /^@media\b/i.test(rule) && mediaImpliesHover(rule));
+        if (hover !== -1 && !guarded) {
           errors.push(
-            `${relPath}:${block.line}: background-changing :hover rule (${block.header}) must be wrapped in @media (hover: hover).`,
+            `${relPath}:${chain[hover].line}: background-changing :hover rule (${rules[hover]}) must be wrapped in @media (hover: hover).`,
           );
         }
       }
@@ -853,27 +881,32 @@ export async function checkBuiltSite(root, siteDir) {
 }
 
 export async function runAllChecks(root, { siteDir = null } = {}) {
-  const checks = [
-    checkLineEndings(root),
-    checkSecretsAndPaths(root),
-    checkToolsDeps(root),
-    checkThemeImages(root),
-    checkShortcodeParams(root),
-    checkSinglePartialReturn(root),
-    checkRemoteFetchWarn(root),
-    checkFeatureRegistry(root),
-    checkVendorManifest(root),
-    checkVersionSync(root),
-    checkCssHoverGuard(root),
-    checkThemeHardcodingAndTokens(root),
-    checkDocsAndWriting(root),
-    checkDemoMediaCredits(root),
-    checkParamScope(root),
-    checkShowcaseLinksDocs(root),
-  ];
-  if (siteDir) checks.push(checkBuiltSite(root, siteDir));
-  const results = await Promise.all(checks);
-  return results.flat();
+  walkCache = new Map();
+  try {
+    const checks = [
+      checkLineEndings(root),
+      checkSecretsAndPaths(root),
+      checkToolsDeps(root),
+      checkThemeImages(root),
+      checkShortcodeParams(root),
+      checkSinglePartialReturn(root),
+      checkRemoteFetchWarn(root),
+      checkFeatureRegistry(root),
+      checkVendorManifest(root),
+      checkVersionSync(root),
+      checkCssHoverGuard(root),
+      checkThemeHardcodingAndTokens(root),
+      checkDocsAndWriting(root),
+      checkDemoMediaCredits(root),
+      checkParamScope(root),
+      checkShowcaseLinksDocs(root),
+    ];
+    if (siteDir) checks.push(checkBuiltSite(root, siteDir));
+    const results = await Promise.all(checks);
+    return results.flat();
+  } finally {
+    walkCache = null;
+  }
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

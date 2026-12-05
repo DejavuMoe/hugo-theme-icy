@@ -18,14 +18,10 @@
 {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "playlist" "allowed" (slice "data" "label" "sort")) }}
 {{- $path := .Get "data" }}
 {{- if not $path }}{{ errorf "playlist shortcode: data is required: %s" .Position }}{{ end }}
-{{- $file := or (.Page.Resources.Get $path) (resources.Get (strings.TrimPrefix "/" $path)) }}
-{{- $base := false }}{{/* the other bundle, when the file lives there */}}
-{{- if and (not $file) (hasPrefix $path "/") }}
-  {{- with site.GetPage (path.Dir $path) }}
-    {{- with .Resources.Get (path.Base $path) }}{{ $file = . }}{{ end }}
-    {{- if $file }}{{ $base = . }}{{ end }}
-  {{- end }}
-{{- end }}
+{{- /* The page bundle, assets/, or another page's bundle (also in a subfolder of it). */}}
+{{- $found := partial "func/find-resource.html" (dict "page" .Page "path" $path) }}
+{{- $file := $found.resource }}
+{{- $base := $found.base }}{{/* the other bundle, when the file lives there */}}
 {{- if not $file }}{{ errorf "playlist shortcode: data file %q not found in the page bundle, assets/ or (for a /site/path) that page's bundle: %s" $path .Position }}{{ end }}
 {{- $data := $file | transform.Unmarshal }}
 {{- $tracks := $data }}
@@ -59,9 +55,11 @@
   {{- errorf "playlist shortcode: sort must be date or none, got %q: %s" $sort .Position }}
 {{- end }}
 {{- partial "assets/use.html" (dict "page" .Page "feature" "audio") }}
-<section class="playlist" data-playlist {{- with .Get "label" }} aria-label="{{ . }}"{{ end }}>
+{{- /* The visible label names the list (no second copy for assistive tech). */}}
+{{- $labelId := partial "func/shortcode-id.html" (dict "ctx" . "prefix" "playlist") }}
+<section class="playlist" data-playlist {{- with .Get "label" }} aria-labelledby="{{ $labelId }}"{{ end }}>
   {{- with .Get "label" }}
-  <p class="playlist-label">{{ . }}</p>
+  <p class="playlist-label" id="{{ $labelId }}">{{ . }}</p>
   {{- end }}
   <ol class="playlist-list" role="list">
     {{- range $tracks }}

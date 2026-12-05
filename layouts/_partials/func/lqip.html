@@ -6,7 +6,7 @@
 */ -}}
 {{- $out := "" }}
 {{- with .resource }}
-  {{- if and (eq .ResourceType "image") (in (slice "jpeg" "png" "webp" "tiff" "bmp") .MediaType.SubType) }}
+  {{- if and (eq .ResourceType "image") (in (partialCached "func/raster-types.html" "raster") .MediaType.SubType) }}
     {{- with .Resize "24x webp q30" }}
       {{- $out = printf "url(data:image/webp;base64,%s)" (.Content | base64Encode) }}
     {{- end }}

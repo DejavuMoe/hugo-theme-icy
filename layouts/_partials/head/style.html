@@ -4,10 +4,13 @@
   defaults without extra specificity.
 
   params.style.accent / accentDark — tokens.css derives the dark-scheme
-    accent and the tinted greys from them. A plain CSS color (hex or a color
-    function); anything else is ignored with a warning.
+    accent and the tinted greys from them. A plain CSS color (#rgb, #rgba,
+    #rrggbb, #rrggbbaa, or rgb() hsl() hwb() lab() lch() oklab() oklch() of
+    numbers); anything else is ignored with a warning and the default stays.
   params.fonts.sans / mono — a CSS font-family list replacing the theme's
-    system-font default (which already varies by language, see tokens.css).
+    system-font default (which already varies by language, see tokens.css):
+    comma-separated names, quoted ones with matching quotes. A malformed list
+    (unmatched quote, empty entry) is ignored with a warning.
     Set them per language under [languages.<lang>.params.fonts].
   params.fonts.stylesheets — web font CSS to load: an absolute URL
     ("https://…" or "//…"; a preconnect is added for its origin), a site path
@@ -18,7 +21,11 @@
 {{- $fonts := site.Params.fonts | default dict }}
 {{- $decls := slice }}
 
-{{- $color := `^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\([0-9a-zA-Z.,%/ +-]+\))$` }}
+{{- /* #rgb #rgba #rrggbb #rrggbbaa, or a color function of at least three
+     numbers (units, %, "none" and a "/ alpha" allowed): rgb(nope) or #12345
+     would be invalid CSS and take the whole palette down with them. */}}
+{{- $number := `[+-]?(?:\d+\.?\d*|\.\d+)(?:%|[a-z]+)?|none` }}
+{{- $color := printf `(?i)^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*(?:%[1]s)(?:[\s,/]+(?:%[1]s)){2,}\s*\))$` $number }}
 {{- range $key, $prop := dict "accent" "--accent" "accentDark" "--accent-dark" }}
   {{- with index $style $key }}
     {{- $value := . | string | strings.TrimSpace }}
@@ -30,9 +37,11 @@
   {{- end }}
 {{- end }}
 
-{{- /* Family names (quoted or not) separated by commas; nothing that could
-     end the declaration or the style element. */}}
-{{- $family := `^[\p{L}\p{N} _"'.,-]+$` }}
+{{- /* Family names separated by commas, none empty: a name is quoted ("Noto
+     Sans SC" or 'Fira Code', the quotes matching) or plain words (system-ui,
+     Segoe UI); nothing that could end the declaration or the style element. */}}
+{{- $name := `"[\p{L}\p{N} _.-]+"|'[\p{L}\p{N} _.-]+'|[\p{L}\p{N}_.-]+(?:\s+[\p{L}\p{N}_.-]+)*` }}
+{{- $family := printf `^(?:%[1]s)(?:\s*,\s*(?:%[1]s))*$` $name }}
 {{- range $key, $prop := dict "sans" "--font-sans" "mono" "--font-mono" }}
   {{- with index $fonts $key }}
     {{- $value := . | string | strings.TrimSpace }}

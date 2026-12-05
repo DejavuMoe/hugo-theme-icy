@@ -22,10 +22,7 @@
   {{- end }}
 </header>
 
-{{- with .Content }}
-{{- partial "assets/use.html" (dict "page" $ "feature" "prose") }}
-<div class="prose page-intro">{{ . }}</div>
-{{- end }}
+{{- partial "page-intro.html" (dict "page" .) }}
 
 {{- $ref := site.Params.friends.ref | default "" }}
 {{- with hugo.Data.friends }}
@@ -51,11 +48,7 @@
     {{- with $f.avatar }}
       {{- $m := partial "func/resolve-media.html" (dict "page" $ "src" . "label" "friends" "position" $where) }}
       {{- with $m.resource }}
-        {{- if and (eq .ResourceType "image") (not (in (slice "svg" "gif") .MediaType.SubType)) }}
-          {{- $avatar = (.Fill "96x96 webp q80 center").RelPermalink }}
-        {{- else }}
-          {{- $avatar = .RelPermalink }}
-        {{- end }}
+        {{- $avatar = partial "func/thumb.html" (dict "resource" . "size" "96x96") }}
       {{- else }}
         {{- /* static/ files are local; an unfetchable remote URL falls back to the initial. */}}
         {{- if not (urls.Parse $m.url).IsAbs }}{{ $avatar = $m.url }}{{ end }}
@@ -72,7 +65,7 @@
         <span class="friend-name">{{ $f.name }}</span>
         {{- $description := $f.description }}
         {{- if reflect.IsMap $description }}
-          {{- $description = or (index $description site.Language.Lang) (index $description site.Sites.Default.Language.Lang) "" }}
+          {{- $description = or (index $description site.Language.Lang) (index $description hugo.Sites.Default.Language.Lang) "" }}
         {{- end }}
         {{- with $description }}
         <span class="friend-description">{{ . }}</span>

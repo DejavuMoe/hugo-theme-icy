@@ -5,8 +5,14 @@
  * scripts once, in order, and resolves when the last one has run.
  * vendorScripts(name) only lists them, for a module that loads a script
  * somewhere else (the WeChat preview frame).
+ *
+ * Every feature bundle carries its own copy of this module, so the record of
+ * inserted scripts lives on globalThis: a large library (Pele, ~680 KB) is
+ * never fetched or run twice. A script that fails is removed and forgotten,
+ * so a later call tries again instead of failing forever.
  */
-const loading = new Map();
+globalThis.__icyVendor ??= new Map();
+const scripts = globalThis.__icyVendor; // src -> promise
 
 export function vendorScripts(name) {
   try {
@@ -18,28 +24,31 @@ export function vendorScripts(name) {
 }
 
 function insert({ src, integrity }) {
-  return new Promise((resolve, reject) => {
+  if (!scripts.has(src)) {
     const script = document.createElement("script");
     script.src = src;
     if (integrity) {
       script.integrity = integrity;
       script.crossOrigin = "anonymous";
     }
-    script.onload = resolve;
-    script.onerror = () => reject(new Error(`could not load ${src}`));
-    document.head.append(script);
-  });
+    scripts.set(
+      src,
+      new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = () => {
+          script.remove();
+          scripts.delete(src);
+          reject(new Error(`could not load ${src}`));
+        };
+        document.head.append(script);
+      }),
+    );
+  }
+  return scripts.get(src);
 }
 
 export function loadVendor(name) {
-  if (!loading.has(name)) {
-    const scripts = vendorScripts(name);
-    loading.set(
-      name,
-      scripts.length
-        ? scripts.reduce((ready, script) => ready.then(() => insert(script)), Promise.resolve())
-        : Promise.reject(new Error(`no vendor scripts for "${name}"`)),
-    );
-  }
-  return loading.get(name);
+  const list = vendorScripts(name);
+  if (!list.length) return Promise.reject(new Error(`no vendor scripts for "${name}"`));
+  return list.reduce((ready, script) => ready.then(() => insert(script)), Promise.resolve());
 }

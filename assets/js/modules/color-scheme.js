@@ -24,12 +24,14 @@ const SYSTEM = "light dark";
 
 const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
+const pinned = (value) => (value === "light" || value === "dark" ? value : null);
+
+/** The stored override (null = follow the system), or undefined when storage is blocked. */
 function readStored() {
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    return value === "light" || value === "dark" ? value : null;
+    return pinned(localStorage.getItem(STORAGE_KEY));
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -49,19 +51,20 @@ export function initColorScheme() {
   const choices = [...document.querySelectorAll("[data-scheme-set]")];
   if (!meta || (!button && !choices.length)) return;
 
+  // The active override (null = system). Kept here, not re-read from storage,
+  // so it stays right when storage is blocked. The head script has already
+  // applied a stored one to the meta.
+  let chosen = pinned(meta.content.trim());
+
   const apply = (value) => {
+    chosen = value;
     meta.content = value ?? SYSTEM;
     if (value) document.documentElement.dataset.colorScheme = value;
     else delete document.documentElement.dataset.colorScheme;
   };
 
-  // Rendered scheme = the active override (from the meta, which also covers
-  // blocked storage) or the system preference.
-  const rendered = () => {
-    const override = meta.content.trim();
-    if (override === "light" || override === "dark") return override;
-    return systemDark.matches ? "dark" : "light";
-  };
+  // Rendered scheme = the active override or the system preference.
+  const rendered = () => chosen ?? (systemDark.matches ? "dark" : "light");
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   // A color cross-fade is not motion, so it stays (shorter) with reduced motion.
@@ -87,7 +90,9 @@ export function initColorScheme() {
   // the old one (a same-document view transition). Falls back to the fade
   // where view transitions are missing or motion is reduced.
   const REVEAL_MS = 650;
+  let reveals = 0; // a quick second toggle skips the first transition; only the newest ends the reveal
   const reveal = (value) => {
+    const run = ++reveals;
     const root = document.documentElement;
     const box = button.getBoundingClientRect();
     const x = box.left + box.width / 2;
@@ -104,7 +109,9 @@ export function initColorScheme() {
         );
       })
       .catch(() => {});
-    transition.finished.finally(() => root.classList.remove("is-theme-revealing"));
+    transition.finished.finally(() => {
+      if (run === reveals) root.classList.remove("is-theme-revealing");
+    });
   };
 
   button?.addEventListener("click", () => {
@@ -117,9 +124,9 @@ export function initColorScheme() {
     markChoices();
   });
 
-  // The choice buttons show the stored state: an override, or "system".
+  // The choice buttons show the chosen state: an override, or "system".
   const markChoices = () => {
-    const current = readStored() ?? "system";
+    const current = chosen ?? "system";
     for (const choice of choices) choice.setAttribute("aria-pressed", String(choice.dataset.schemeSet === current));
   };
   for (const choice of choices) {
@@ -132,13 +139,21 @@ export function initColorScheme() {
   }
   markChoices();
 
-  // Keep tabs in sync.
+  // Pick up a choice made elsewhere: in another tab, or while this page sat
+  // in the back/forward cache or was being prerendered.
+  const sync = () => {
+    const stored = readStored();
+    if (stored === undefined) return;
+    if (stored !== chosen) apply(stored);
+    markChoices();
+  };
   window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY || event.key === null) {
-      apply(readStored());
-      markChoices();
-    }
+    if (event.key === STORAGE_KEY || event.key === null) sync();
   });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) sync();
+  });
+  document.addEventListener("prerenderingchange", sync);
 
   if (button) button.hidden = false;
 }

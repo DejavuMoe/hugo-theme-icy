@@ -18,13 +18,14 @@
  * Run tools/protect/verify.mjs afterwards. Running seal twice is harmless:
  * sealed pages carry no markers and are skipped.
  */
-import { createCipheriv, pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
+import { createCipheriv, createHash, pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 export const PAYLOAD_NAME = "protected-content.plb";
-export const MAGIC = Buffer.from("PLB1", "ascii");
+export const MAGIC = Buffer.from("PLB2", "ascii");
+export const MEDIA_BLOB_RE = /^m-[0-9a-f]{16}\.plm$/;
 export const BUILD_ID = "icy-protected-build";
 export const SOURCE_ID = "icy-protected-source";
 export const CONFIG_ID = "icy-protected-config";
@@ -70,6 +71,38 @@ export function routeToDirectory(site, route) {
   return directory;
 }
 
+// Hugo writes a bundle to <site>/<path> even when baseURL adds a subpath such
+// as https://example.com/blog/, while the page route keeps that subpath. Split
+// the two: the prefix only has to match from page to page.
+function routePrefix(site, file, route) {
+  const rel = posix(path.relative(site, path.dirname(file)));
+  const tail = rel ? `/${rel}/` : "/";
+  const decoded = decodeURI(route);
+  if (!decoded.endsWith(tail)) throw new Error(`route ${route} does not match ${posix(path.relative(site, file))}`);
+  return decoded.slice(0, decoded.length - tail.length);
+}
+
+function stripRoutePrefix(route, prefix) {
+  if (!prefix) return route;
+  const decoded = decodeURI(route);
+  if (decoded === `${prefix}/`) return "/";
+  if (!decoded.startsWith(`${prefix}/`)) throw new Error(`route ${route} does not start with the baseURL subpath ${prefix}`);
+  return decoded.slice(prefix.length);
+}
+
+const ENTITIES = new Map([["&amp;", "&"], ["&lt;", "<"], ["&gt;", ">"], ["&quot;", '"'], ["&#39;", "'"]]);
+
+function normalizeText(value) {
+  return value.replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES.get(entity)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// A long enough run of plain text is effectively unique: if it shows up in a
+// public file, the sealing step missed a copy of the protected body.
+function plaintextExcerpt(html) {
+  const text = normalizeText(html);
+  return text.length >= 120 ? text.slice(0, 120) : null;
+}
+
 function scriptBlock(html, id) {
   const re = new RegExp(`<script\\b[^>]*\\bid\\s*=\\s*"?${id}"?[^>]*>([\\s\\S]*?)<\\/script>`, "i");
   return html.match(re);
@@ -94,29 +127,44 @@ function readMarkers(html) {
   return { config, source: decodeBase64(source[1], "source"), buildMarkup: build[0], sourceMarkup: source[0] };
 }
 
-function encrypt({ html, files, password, route }) {
+function encryptAsset({ url, bytes }) {
+  const key = randomBytes(32);
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
+  cipher.setAAD(Buffer.from(`hugo-protected:v2:asset:${url}`, "utf8"));
+  const ciphertext = Buffer.concat([cipher.update(bytes), cipher.final(), cipher.getAuthTag()]);
+  const keyB64 = key.toString("base64");
+  key.fill(0);
+  const hash = createHash("sha256").update(ciphertext).digest("hex").slice(0, 16);
+  return { blobName: `m-${hash}.plm`, ciphertext, key: keyB64, iv: iv.toString("base64"), size: bytes.length };
+}
+
+function encryptContent({ html, files, password, route }) {
   const htmlBytes = Buffer.from(html, "utf8");
-  let offset = htmlBytes.length;
-  const descriptors = files.map((f) => {
-    const d = { url: f.url, name: f.name, mime: f.mime, offset, length: f.bytes.length };
-    offset += f.bytes.length;
-    return d;
-  });
-  const manifest = Buffer.from(JSON.stringify({ version: 1, html: { offset: 0, length: htmlBytes.length }, files: descriptors }), "utf8");
+  const descriptors = files.map((f) => ({
+    url: f.url,
+    name: f.name,
+    mime: f.mime,
+    blob: f.blobUrl,
+    key: f.enc.key,
+    iv: f.enc.iv,
+    size: f.enc.size,
+  }));
+  const manifest = Buffer.from(JSON.stringify({ version: 2, html: { offset: 0, length: htmlBytes.length }, files: descriptors }), "utf8");
   const manifestLength = Buffer.alloc(4);
   manifestLength.writeUInt32BE(manifest.length);
-  const plaintext = Buffer.concat([manifestLength, manifest, htmlBytes, ...files.map((f) => f.bytes)]);
+  const plaintext = Buffer.concat([manifestLength, manifest, htmlBytes]);
 
   const salt = randomBytes(16);
   const iv = randomBytes(12);
   const key = pbkdf2Sync(password, salt, ITERATIONS, 32, "sha256");
   const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
-  cipher.setAAD(Buffer.from(`hugo-protected:v1:${route}`, "utf8"));
+  cipher.setAAD(Buffer.from(`hugo-protected:v2:${route}`, "utf8"));
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final(), cipher.getAuthTag()]);
   key.fill(0);
 
   const header = Buffer.from(JSON.stringify({
-    version: 1, kdf: "PBKDF2-SHA-256", iterations: ITERATIONS,
+    version: 2, kdf: "PBKDF2-SHA-256", iterations: ITERATIONS,
     salt: salt.toString("base64"), iv: iv.toString("base64"), route,
   }), "utf8");
   const headerLength = Buffer.alloc(4);
@@ -144,9 +192,19 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
   const site = path.resolve(siteDirectory);
   if (!(await fs.stat(site)).isDirectory()) throw new Error(`not a directory: ${site}`);
   const pages = [];
-  for (const file of (await walk(site)).filter((f) => path.basename(f) === "index.html")) {
+  let prefix = null;
+  for (const file of (await walk(site)).filter((f) => f.toLowerCase().endsWith(".html"))) {
     const markers = readMarkers(await fs.readFile(file, "utf8"));
-    if (markers) pages.push({ file, markers });
+    if (!markers) continue;
+    if (path.basename(file) !== "index.html") {
+      throw new Error(`${posix(path.relative(site, file))}: protected markers outside an index.html — uglyURLs output is not supported. `
+        + "Build with pretty URLs (uglyURLs = false) so the page bundle and payload live in a directory; "
+        + "with uglyURLs the plaintext or password would be published. Rebuild with uglyURLs = false, then seal again.");
+    }
+    const pagePrefix = routePrefix(site, file, markers.config.route);
+    if (prefix === null) prefix = pagePrefix;
+    else if (prefix !== pagePrefix) throw new Error(`protected pages disagree on the baseURL subpath (${prefix} vs ${pagePrefix}); check baseURL`);
+    pages.push({ file, markers });
   }
 
   // Every file in a protected page's directory, by URL. On a multilingual site
@@ -156,19 +214,22 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
   const owned = new Map();
   for (const page of pages) {
     const { route } = page.markers.config;
-    const directory = routeToDirectory(site, route);
+    const directory = routeToDirectory(site, stripRoutePrefix(route, prefix));
     if (path.resolve(page.file) !== path.join(directory, "index.html")) throw new Error(`route ${route} does not match ${page.file}`);
     page.directory = directory;
     page.own = [];
     for (const resource of await walk(directory)) {
       const name = posix(path.relative(directory, resource));
       if (name === "index.html") continue;
-      if (name === PAYLOAD_NAME) throw new Error(`${route}: ${PAYLOAD_NAME} already exists next to unsealed markers`);
+      if (name === PAYLOAD_NAME || MEDIA_BLOB_RE.test(name)) {
+        throw new Error(`${route}: ${name} already exists next to unsealed markers — an earlier seal was interrupted. `
+          + "Delete the output directory and rebuild it cleanly (hugo ... --cleanDestinationDir), then run seal.mjs again.");
+      }
       if (name.endsWith("/index.html")) {
         throw new Error(`${route}: protected pages must be leaf bundles (found a nested page at ${name})`);
       }
       const entry = {
-        file: resource, name, directory,
+        file: resource, name, directory, ownerRoute: route,
         url: route + name.split("/").map(encodeURIComponent).join("/"),
         mime: MIME.get(path.extname(resource).toLowerCase()) ?? "application/octet-stream",
         bytes: await fs.readFile(resource),
@@ -194,7 +255,13 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     }
   }
 
-  // Encrypt every page before deleting any plaintext: translations share files.
+  // Encrypt every owned asset ONCE (shared across translations without duplication).
+  for (const entry of owned.values()) {
+    entry.enc = encryptAsset(entry);
+    entry.blobUrl = entry.ownerRoute + entry.enc.blobName;
+  }
+
+  // Encrypt every page's lightweight content payload before deleting plaintext.
   const sealed = [];
   for (const page of pages) {
     const { file, markers, directory } = page;
@@ -203,18 +270,25 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     for (const entry of owned.values()) {
       if (entry.directory !== directory && references(markers.source, entry.url)) files.push(entry);
     }
-    const payload = encrypt({ html: markers.source, files, password, route });
-    const config = JSON.stringify({ version: 1, payload: PAYLOAD_NAME }).replace(/</g, "\\u003c");
+    const payload = encryptContent({ html: markers.source, files, password, route });
+    const mediaBytes = files.reduce((sum, entry) => sum + entry.enc.ciphertext.length, 0);
+    const config = JSON.stringify({ version: 2, payload: PAYLOAD_NAME, mediaBytes }).replace(/</g, "\\u003c");
     const html = (await fs.readFile(file, "utf8"))
       .replace(markers.sourceMarkup, "")
       .replace(markers.buildMarkup, `<script id="${CONFIG_ID}" type="application/json">${config}</script>`);
     if (html.includes(BUILD_ID) || html.includes(SOURCE_ID)) throw new Error(`${route}: plaintext markers remain`);
 
     if (!dryRun) {
+      for (const entry of page.own) {
+        await writeAtomic(path.join(entry.directory, entry.enc.blobName), entry.enc.ciphertext);
+      }
       await writeAtomic(path.join(directory, PAYLOAD_NAME), payload);
       await writeAtomic(file, html);
     }
-    sealed.push({ route, files: files.length, shared: files.length - page.own.length, bytes: payload.length, termRoutes: markers.config.termRoutes });
+    sealed.push({
+      route, files: files.length, shared: files.length - page.own.length, bytes: payload.length, mediaBytes,
+      termRoutes: markers.config.termRoutes, plaintext: plaintextExcerpt(markers.source),
+    });
   }
   if (!dryRun) {
     for (const entry of owned.values()) {
@@ -226,7 +300,7 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
   // Term pages that list only protected posts reveal private tags: remove them.
   const removed = [];
   for (const route of new Set(sealed.flatMap((p) => p.termRoutes))) {
-    const directory = routeToDirectory(site, route);
+    const directory = routeToDirectory(site, stripRoutePrefix(route, prefix));
     const index = path.join(directory, "index.html");
     let html;
     try {
@@ -247,13 +321,33 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     for (const file of (await walk(site)).filter(isText)) {
       const text = await fs.readFile(file, "utf8");
       for (const route of removed) {
-        if (text.includes(`"${route}"`) || text.includes(`>${route}<`) || text.includes(`${route}"`)) {
+        const decoded = decodeURI(route);
+        if (text.includes(route) || (decoded !== route && text.includes(decoded))) {
           throw new Error(`removed private term ${route} is still referenced in ${posix(path.relative(site, file))}`);
         }
       }
     }
   }
-  return { site, dryRun, sealed: sealed.map(({ termRoutes, ...p }) => p), removedTerms: removed };
+
+  // Last line of defence: nothing public may still carry build markers or a
+  // copy of the protected body after sealing.
+  if (!dryRun) {
+    const excerpts = sealed.filter((page) => page.plaintext).map(({ route, plaintext }) => ({ route, plaintext }));
+    for (const file of (await walk(site)).filter((f) => [".html", ".json", ".xml"].includes(path.extname(f).toLowerCase()))) {
+      const rel = posix(path.relative(site, file));
+      const text = await fs.readFile(file, "utf8");
+      if (text.includes(BUILD_ID) || text.includes(SOURCE_ID)) {
+        throw new Error(`${rel}: sealed output still contains protected build markers; plaintext would be published`);
+      }
+      const normalized = normalizeText(text);
+      for (const { route, plaintext } of excerpts) {
+        if (normalized.includes(plaintext)) {
+          throw new Error(`${rel}: contains plaintext from protected page ${decodeURI(route)}; sealing must remove every copy`);
+        }
+      }
+    }
+  }
+  return { site, dryRun, sealed: sealed.map(({ termRoutes, plaintext, ...p }) => p), removedTerms: removed };
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || import.meta.url.endsWith(posix(process.argv[1] ?? ""))) {

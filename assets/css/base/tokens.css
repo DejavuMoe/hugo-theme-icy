@@ -68,6 +68,8 @@
   --color-surface: light-dark(var(--gray-50), var(--night-900));
   --color-raised: light-dark(var(--paper), var(--night-900));
   --color-accent: light-dark(var(--accent), var(--accent-dark));
+  /* Slightly deeper light accent for text on tinted/surface chips (>= 4.5:1 AA). */
+  --color-accent-ink: light-dark(oklch(from var(--accent) calc(l - 0.05) c h), var(--accent-dark));
   --color-accent-soft: color-mix(in oklch, var(--color-accent) 9%, transparent);
   --color-accent-line: color-mix(in oklch, var(--color-accent) 35%, transparent);
   --color-on-accent: light-dark(var(--paper), var(--night-950));
@@ -200,6 +202,7 @@
 @supports not (color: oklch(from red l c h)) {
   :root {
     --accent-dark: #e48a6b;
+    --color-accent-ink: light-dark(#9f4328, #e48a6b);
     --paper: #fff;
     --gray-50: #f6f5f4;
     --gray-100: #ebe9e8;
@@ -214,5 +217,14 @@
     --night-400: #a8a3a2;
     --night-200: #cec9c8;
     --night-50: #eae7e6;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-rule: light-dark(var(--gray-500), var(--night-400));
+    --color-text-muted: var(--color-text);
+    --color-text-faint: var(--color-text);
+    --color-accent-line: var(--color-accent);
   }
 }

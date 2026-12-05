@@ -57,14 +57,14 @@
 .qrcode:has(.qrcode-card:popover-open) .qrcode-button {
   border-color: var(--color-accent-line);
   background-color: var(--color-accent-soft);
-  color: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 @media (hover: hover) {
   .qrcode-button:hover {
     border-color: var(--color-accent-line);
     background-color: var(--color-accent-soft);
-    color: var(--color-accent);
+    color: var(--color-accent-ink);
   }
 }
 
@@ -142,5 +142,19 @@
         translate: 0 -0.25rem;
       }
     }
+  }
+}
+
+@supports not selector(:popover-open) {
+  .qrcode-button {
+    display: none;
+  }
+
+  .qrcode-card[popover] {
+    position: static;
+    display: block;
+    margin: 0;
+    opacity: 1;
+    translate: none;
   }
 }

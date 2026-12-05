@@ -22,6 +22,7 @@
   /* Tall clips are capped in height; the frame narrows to keep their ratio. */
   --video-max-block: min(80svb, 42rem);
 
+  container: video-frame / inline-size;
   position: relative;
   inline-size: min(100%, var(--video-max-block) * var(--ratio-value, 1.7778));
   margin-inline: auto;
@@ -86,6 +87,18 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .video-big-play {
+    transition: background-color var(--duration-quick) var(--ease-out);
+
+    @media (hover: hover) {
+      &:hover {
+        scale: 1;
+      }
+    }
+  }
+}
+
 .video-controls {
   position: absolute;
   inset-inline: 0;
@@ -109,16 +122,36 @@
 
   .video-player:not(.has-started) & {
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-  }
-
-  .video-player.is-playing:not(.is-active) & {
-    opacity: 0;
   }
 }
 
-.video-player.is-playing:not(.is-active) .video-frame {
+/* Narrow frames (320px phones, tall portrait clips): move the seek bar onto
+   its own row so play, time, mute and fullscreen never clip off the edge. */
+@container video-frame (inline-size < 22rem) {
+  .video-controls {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    padding: var(--space-4) var(--space-2) var(--space-2);
+
+    & .media-seek {
+      order: -1;
+      flex: 1 0 100%;
+    }
+
+    & .media-time {
+      margin-inline-end: auto;
+    }
+  }
+}
+
+.video-player.is-playing:not(.is-active) .video-frame:not(:focus-within) {
   cursor: none;
+
+  & .video-controls {
+    opacity: 0;
+  }
 }
 
 .video-button {

@@ -5,8 +5,9 @@
  *     opens the browser's image menu, a drag or a link preview, and moving the
  *     finger (scrolling, swiping in the viewer) cancels it.
  *   - The LIVE button plays it with sound (keyboard accessible); press again to stop.
- * A clip that ends or fails returns to the still. Starting playback with sound
- * announces itself, so other audible media on the page pause (media focus).
+ * A clip that ends or fails returns to the still. Playback that actually
+ * starts with sound announces itself, so other audible media on the page
+ * pause (media focus); a muted fallback leaves them playing.
  * Reduced motion: no hover autoplay; explicit actions still work.
  *
  * The image viewer holds a Live Photo of its own; it sends STOP_EVENT to it
@@ -14,8 +15,7 @@
  */
 import { claimMediaFocus, onMediaFocus } from "./media-focus.js";
 import { claim } from "./content-ready.js";
-
-export const STOP_EVENT = "icy:live-photo-stop";
+import { LIVE_PHOTO_STOP as STOP_EVENT } from "./events.js";
 
 const LONG_PRESS_MS = 300;
 const MOVE_TOLERANCE = 10;
@@ -35,6 +35,7 @@ function setup(figure) {
   let mode = null; // null | "preview" (muted) | "full" (with sound)
   let press = null; // touch / pen press in progress: { id, x, y, timer }
   let held = false; // the current press turned into a hold
+  let token = 0; // bumped by every start and stop: a stale play() result is ignored
 
   const cancelPress = () => {
     if (press) window.clearTimeout(press.timer);
@@ -42,6 +43,7 @@ function setup(figure) {
   };
 
   const stop = () => {
+    token++;
     mode = null;
     video.pause();
     video.muted = true;
@@ -50,9 +52,9 @@ function setup(figure) {
   };
 
   const start = async (withSound) => {
+    const run = ++token;
     mode = withSound ? "full" : "preview";
     video.muted = !withSound;
-    if (withSound) claimMediaFocus(video);
     try {
       video.currentTime = 0;
     } catch {
@@ -62,19 +64,22 @@ function setup(figure) {
     badge.setAttribute("aria-pressed", "true");
     try {
       await video.play();
+      if (withSound && run === token) claimMediaFocus(video);
     } catch (error) {
+      // Rapid hover out and in: this attempt was aborted by a newer one.
+      if (run !== token) return;
       // A touch press is not a user activation until the finger lifts, so the
       // first hold on a page may not play sound: play it muted instead.
-      if (withSound && error?.name === "NotAllowedError" && mode === "full") {
+      if (withSound && error?.name === "NotAllowedError") {
         video.muted = true;
         try {
           await video.play();
           return;
         } catch {
-          // Fall through.
+          if (run !== token) return;
         }
       }
-      if (mode) stop();
+      stop();
     }
   };
 

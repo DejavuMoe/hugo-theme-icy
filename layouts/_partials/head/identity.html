@@ -12,6 +12,8 @@
 {{- with $b.appleTouch }}
 <link rel="apple-touch-icon" href="{{ .RelPermalink }}">
 {{- end }}
+{{- if or $b.icon192 $b.icon512 }}
 <link rel="manifest" href="{{ $b.manifest.RelPermalink }}">
+{{- end }}
 <meta name="theme-color" content="{{ $b.light }}" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="{{ $b.dark }}" media="(prefers-color-scheme: dark)">

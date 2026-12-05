@@ -1,6 +1,7 @@
 {{- /*
   Build and link one ES module with js.Build. Modules are deferred by default.
-  Params (dict): src (path under assets/), out (target path).
+  Params (dict): src (path under assets/), out (target path). Call with
+  partialCached, keyed on src.
 */ -}}
 {{- $dev := hugo.IsDevelopment }}
 {{- with resources.Get .src }}

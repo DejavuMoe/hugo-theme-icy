@@ -18,10 +18,7 @@
   {{- end }}
 </header>
 
-{{- with .Content }}
-{{- partial "assets/use.html" (dict "page" $ "feature" "prose") }}
-<div class="prose page-intro">{{ . }}</div>
-{{- end }}
+{{- partial "page-intro.html" (dict "page" .) }}
 
 {{- $changes := slice }}
 {{- range $i, $c := .Params.changes }}

@@ -21,7 +21,7 @@
 {{- if or (lt $active 1) (gt $active (len $titles)) }}
   {{- errorf "tabs shortcode: default must be between 1 and %d, got %v: %s" (len $titles) (.Get "default") .Position }}
 {{- end }}
-{{- $id := printf "tabs-%s" (substr (md5 (printf "%s|%v" .Page.RelPermalink .Position)) 0 8) }}
+{{- $id := partial "func/shortcode-id.html" (dict "ctx" . "prefix" "tabs") }}
 {{- partial "assets/use.html" (dict "page" .Page "feature" "tabs") }}
 <div class="tabs" data-tabs>
   {{ "<!--ui-->" | safeHTML }}<div class="tabs-list" role="tablist" {{- with .Get "label" }} aria-label="{{ . }}"{{ end }}>

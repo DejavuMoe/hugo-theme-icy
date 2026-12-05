@@ -50,6 +50,26 @@ html:has(.viewer[open]) {
   border-radius: var(--radius-s);
   touch-action: pan-y pinch-zoom;
   user-select: none;
+  transition: opacity var(--duration-quick) var(--ease-out);
+
+  .viewer[data-state="loading"] & {
+    opacity: 0.35;
+  }
+}
+
+.viewer[data-zoomed] :is(.viewer-image, .viewer-live .live-photo-frame) {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+.viewer-error {
+  margin: 0;
+  color: oklch(82% 0 0);
+  font-size: var(--text-sm);
+  text-align: center;
+
+  & a {
+    color: inherit;
+  }
 }
 
 /* A Live Photo fills the stage like .viewer-image: the still's proportions,

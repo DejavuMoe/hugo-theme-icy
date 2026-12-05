@@ -26,7 +26,7 @@
     {{- if not $published.IsZero }}
     <div><dt>{{ T "copyrightPublished" }}</dt><dd><time datetime="{{ $published.Format "2006-01-02" }}">{{ $published | time.Format (T "dateLong") }}</time></dd></div>
     {{- end }}
-    <div><dt>{{ T "copyrightLicense" }}</dt><dd>{{ with $cfg.url }}<a href="{{ . | relURL }}">{{ $license }}</a>{{ else }}{{ $license }}{{ end }}</dd></div>
+    <div><dt>{{ T "copyrightLicense" }}</dt><dd>{{ with $cfg.url }}<a href="{{ partial "func/resolve-link.html" (dict "page" $ "dest" . "root" true) }}">{{ $license }}</a>{{ else }}{{ $license }}{{ end }}</dd></div>
   </dl>
   {{- with $cfg.note }}
   <p class="copyright-note">{{ . | markdownify }}</p>

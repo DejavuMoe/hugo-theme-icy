@@ -108,6 +108,69 @@ body {
   }
 }
 
+@media print {
+  :root {
+    color-scheme: light;
+    --color-bg: #fff;
+    --color-heading: #000;
+    --color-text: #111;
+    --color-text-muted: #444;
+    --color-text-faint: #555;
+    --color-rule: #ccc;
+    --color-surface: #f7f7f7;
+    --color-raised: #fff;
+  }
+
+  body {
+    display: block;
+    min-block-size: auto;
+    background: #fff;
+    color: #111;
+  }
+
+  .header-actions,
+  .site-nav,
+  .fab,
+  .toc-rail,
+  .toc-fab,
+  .toc-sheet,
+  .comments,
+  .code-copy,
+  .qrcodes,
+  .page-nav,
+  .video-controls,
+  .video-big-play,
+  .audio-controls,
+  .viewer {
+    display: none !important;
+  }
+
+  pre,
+  code {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    overflow: visible !important;
+  }
+
+  .table-wrap {
+    overflow: visible !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  figure,
+  blockquote,
+  .code-block,
+  table {
+    break-inside: avoid;
+  }
+}
+
 /* Inline SVG icons (partial "icon.html"). In the base layer so components can
    resize or swap them. */
 .icon {

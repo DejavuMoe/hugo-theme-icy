@@ -7,7 +7,7 @@
   {{- range . }}
   {{- $title := .title | default .name }}
   <li>
-    <a class="icon-button" href="{{ .url | relURL }}" rel="me" title="{{ $title }}">
+    <a class="icon-button" href="{{ partial "func/resolve-link.html" (dict "page" $ "dest" .url "root" true) }}" rel="me" title="{{ $title }}">
       {{- partial "icon.html" .name -}}
       <span class="visually-hidden">{{ $title }}</span>
     </a>

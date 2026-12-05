@@ -138,5 +138,12 @@ export function initInlineZoom() {
   window.addEventListener("scroll", () => {
     if (current && Math.abs(window.scrollY - openedAt) > 24) hide();
   }, { passive: true });
-  window.addEventListener("resize", hide, { passive: true });
+  // A resize closes it too, but not the height-only one of a mobile browser
+  // showing or hiding its address bar.
+  let width = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    hide();
+  }, { passive: true });
 }

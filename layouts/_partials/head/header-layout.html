@@ -32,11 +32,17 @@
 {{- /* Actions: 36px buttons, minus the 8px optical overhang; 32px after the name, -4px before the actions. */}}
 {{- /* GetPage returns nil when the search page does not exist: no icon then. */}}
 {{- $buttons := add (cond (not $search) 0 1) (cond (site.Params.colorScheme.toggle | default false) 1 0) }}
-{{- if hugo.IsMultilingual }}{{ $buttons = add $buttons (sub (len hugo.Sites) 1) }}{{ end }}
-{{- $px = add $px (sub (mul 36 $buttons) 8) 28 }}
+{{- $extraLangPx := 0 }}
+{{- if hugo.IsMultilingual }}
+  {{- $otherLangs := sub (len hugo.Sites) 1 }}
+  {{- $buttons = add $buttons $otherLangs }}
+  {{- /* More than two languages show a 2-3 char code beside the globe icon. */}}
+  {{- if gt $otherLangs 1 }}{{ $extraLangPx = mul 28 $otherLangs }}{{ end }}
+{{- end }}
+{{- $px = add $px (sub (mul 36 $buttons) 8) $extraLangPx 28 }}
 
-{{- /* 8% safety for font differences, rounded up to a quarter rem. */}}
-{{- $rem := div (math.Ceil (mul (div (mul $px 1.08) 16) 4)) 4 }}
+{{- /* 12% safety for font differences, rounded up to a quarter rem. */}}
+{{- $rem := div (math.Ceil (mul (div (mul $px 1.12) 16) 4)) 4 }}
 
 {{- with resources.Get "css/components/header-wide.css" }}
   {{- $css := printf "@layer reset, tokens, base, layout, components, utilities;\n@layer components {\n@container site-header (inline-size >= %vrem) {\n%s\n}\n}\n" $rem .Content }}

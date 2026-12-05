@@ -6,7 +6,7 @@
   "scripts": {
     "lint": "cd ../.. && biome ci && node tools/ci/repo-lint.mjs",
     "test": "node --test repo-lint.test.mjs",
-    "html": "html-validate --config htmlvalidate.json \"../../exampleSite/public/**/*.html\"",
+    "html": "cd ../.. && html-validate --config tools/ci/htmlvalidate.json \"exampleSite/public/**/*.html\"",
     "lighthouse": "lhci autorun --config=lighthouserc.json; status=$?; node lighthouse-summary.mjs; exit $status"
   },
   "devDependencies": {

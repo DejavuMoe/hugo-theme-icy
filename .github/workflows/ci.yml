@@ -60,6 +60,14 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: tools/ci/package-lock.json
+      - name: Cache Hugo image cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: exampleSite/resources/_gen
+          key: hugo-${{ runner.os }}-${{ matrix.hugo }}-${{ hashFiles('exampleSite/content/**', 'exampleSite/assets/**', 'exampleSite/static/**', 'exampleSite/data/**', 'exampleSite/hugo.toml', 'assets/**', 'hugo.toml') }}
+          restore-keys: |
+            hugo-${{ runner.os }}-${{ matrix.hugo }}-
+            hugo-${{ runner.os }}-
       - uses: ./.github/actions/build-site
         with:
           hugo-version: ${{ matrix.hugo }}
@@ -86,6 +94,14 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: tools/ci/package-lock.json
+      - name: Cache Hugo image cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: exampleSite/resources/_gen
+          key: hugo-${{ runner.os }}-latest-${{ hashFiles('exampleSite/content/**', 'exampleSite/assets/**', 'exampleSite/static/**', 'exampleSite/data/**', 'exampleSite/hugo.toml', 'assets/**', 'hugo.toml') }}
+          restore-keys: |
+            hugo-${{ runner.os }}-latest-
+            hugo-${{ runner.os }}-
       - uses: ./.github/actions/build-site
       - run: npm ci --prefix tools/ci
       - name: Lighthouse CI (scores in the job summary)

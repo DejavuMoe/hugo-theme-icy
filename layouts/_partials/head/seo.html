@@ -6,9 +6,10 @@
   - Open Graph + Twitter Card. Regular pages of mainSections are articles
     (published/modified time, section, up to 6 tags); everything else is a
     website. The preview image comes from func/social-image.html.
+  og:url is written with the canonical link (head/location.html).
   Context: the page.
 */ -}}
-{{- $description := partial "func/description.html" . }}
+{{- $description := partialCached "func/description.html" . .Path .Language.Lang }}
 {{- $protected := .Params.protected.enabled }}
 {{- if $protected }}
 <meta name="robots" content="noindex, nofollow, noarchive">
@@ -38,7 +39,6 @@
 {{- with $description }}
 <meta property="og:description" content="{{ . }}">
 {{- end }}
-<meta property="og:url" content="{{ .Permalink }}">
 <meta property="og:locale" content="{{ $locale }}">
 <meta property="og:type" content="{{ cond $isArticle "article" "website" }}">
 {{- if $isArticle }}

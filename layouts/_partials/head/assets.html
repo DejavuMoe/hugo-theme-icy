@@ -21,16 +21,33 @@
   {{- end }}
 {{- end }}
 
-{{- /* Core first, then features in registry order. */}}
-{{- $styles := slice (dict "src" "css/core.css" "out" "css/core.css") }}
-{{- $scripts := slice (dict "src" "js/main.js" "out" "js/main.js") }}
+{{- /* Core first (shared across every page), then one combined feature-set
+     CSS bundle and one combined feature-set JS bundle (deduplicating shared
+     JS helpers and collapsing up to 15+ requests into 2 CSS + 2 JS).
+     On protected pages, features registered only by the encrypted body are
+     split into deferred bundles loaded by protected.js after unlock. */}}
+{{- $isProtected := ($page.Params.protected | default dict).enabled | default false }}
+{{- $shellSet := dict "article" true "protected" true "comments" true "wechat" true }}
+{{- $cssFeatures := slice }}
+{{- $jsFeatures := slice }}
+{{- $unlockCssFeatures := slice }}
+{{- $unlockJsFeatures := slice }}
 {{- range $registry }}
-  {{- if index $registered .name }}
+  {{- if and (index $registered .name) (not .lazy) }}
+    {{- $deferUnlock := and $isProtected (not (index $shellSet .name)) }}
     {{- if ne .css false }}
-      {{- $styles = $styles | append (dict "src" (printf "css/features/%s.css" .name) "out" (printf "css/%s.css" .name)) }}
+      {{- if $deferUnlock }}
+        {{- $unlockCssFeatures = $unlockCssFeatures | append .name }}
+      {{- else }}
+        {{- $cssFeatures = $cssFeatures | append .name }}
+      {{- end }}
     {{- end }}
     {{- if .js }}
-      {{- $scripts = $scripts | append (dict "src" (printf "js/features/%s.js" .name) "out" (printf "js/%s.js" .name)) }}
+      {{- if $deferUnlock }}
+        {{- $unlockJsFeatures = $unlockJsFeatures | append .name }}
+      {{- else }}
+        {{- $jsFeatures = $jsFeatures | append .name }}
+      {{- end }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -58,9 +75,56 @@
 {{ printf `<script type="application/json" id="icy-vendor">%s</script>` (. | jsonify) | safeHTML }}
 {{- end }}
 
-{{- range $styles }}
-  {{- partial "head/stylesheet.html" . }}
+{{- /* Protected pages: expose post-unlock feature bundles in an inert JSON
+     block so protected.js loads them only after the password succeeds. */}}
+{{- if and $isProtected (or (gt (len $unlockCssFeatures) 0) (gt (len $unlockJsFeatures) 0)) }}
+  {{- $unlockAssets := dict }}
+  {{- if gt (len $unlockCssFeatures) 0 }}
+    {{- $uCssKey := delimit $unlockCssFeatures "," }}
+    {{- with partialCached "func/feature-bundle.html" (dict "kind" "css" "features" $unlockCssFeatures "prefix" "u") "css" "u" $uCssKey }}
+      {{- $unlockAssets = merge $unlockAssets (dict "css" (dict "href" .RelPermalink "integrity" (.Data.Integrity | default ""))) }}
+    {{- end }}
+  {{- end }}
+  {{- if gt (len $unlockJsFeatures) 0 }}
+    {{- $uJsKey := delimit $unlockJsFeatures "," }}
+    {{- with partialCached "func/feature-bundle.html" (dict "kind" "js" "features" $unlockJsFeatures "prefix" "u") "js" "u" $uJsKey }}
+      {{- $unlockAssets = merge $unlockAssets (dict "js" (dict "src" .RelPermalink "integrity" (.Data.Integrity | default ""))) }}
+    {{- end }}
+  {{- end }}
+  {{- with $unlockAssets }}
+{{ printf `<script type="application/json" id="icy-protected-assets">%s</script>` (. | jsonify) | safeHTML }}
+  {{- end }}
 {{- end }}
-{{- range $scripts }}
-  {{- partial "head/script.html" . }}
+
+{{- $dev := hugo.IsDevelopment }}
+{{- partialCached "head/stylesheet.html" (dict "src" "css/core.css" "out" "css/core.css") "css/core.css" }}
+{{- if eq (len $cssFeatures) 1 }}
+  {{- $f := index $cssFeatures 0 }}
+  {{- $src := printf "css/features/%s.css" $f }}
+  {{- partialCached "head/stylesheet.html" (dict "src" $src "out" (printf "css/%s.css" $f)) $src }}
+{{- else if gt (len $cssFeatures) 1 }}
+  {{- $cssKey := delimit $cssFeatures "," }}
+  {{- with partialCached "func/feature-bundle.html" (dict "kind" "css" "features" $cssFeatures "prefix" "f") "css" "f" $cssKey }}
+    {{- if $dev }}
+<link rel="stylesheet" href="{{ .RelPermalink }}">
+    {{- else }}
+<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+{{- partialCached "head/script.html" (dict "src" "js/main.js" "out" "js/main.js") "js/main.js" }}
+{{- if eq (len $jsFeatures) 1 }}
+  {{- $f := index $jsFeatures 0 }}
+  {{- $src := printf "js/features/%s.js" $f }}
+  {{- partialCached "head/script.html" (dict "src" $src "out" (printf "js/%s.js" $f)) $src }}
+{{- else if gt (len $jsFeatures) 1 }}
+  {{- $jsKey := delimit $jsFeatures "," }}
+  {{- with partialCached "func/feature-bundle.html" (dict "kind" "js" "features" $jsFeatures "prefix" "f") "js" "f" $jsKey }}
+    {{- if $dev }}
+<script type="module" src="{{ .RelPermalink }}"></script>
+    {{- else }}
+<script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
+    {{- end }}
+  {{- end }}
 {{- end }}
