@@ -37,8 +37,8 @@ jobs:
         run: node tools/ci/i18n.mjs
       - name: Repo lint
         run: node tools/ci/repo-lint.mjs
-      - name: Repo lint tests
-        run: node --test tools/ci/repo-lint.test.mjs
+      - name: Repo lint and protect tests
+        run: node --test tools/ci/repo-lint.test.mjs tools/protect/protect.test.mjs
       - run: npm ci --prefix tools/ci
       - name: Biome (JavaScript and CSS)
         run: tools/ci/node_modules/.bin/biome ci --reporter=github

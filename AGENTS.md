@@ -8,7 +8,7 @@ Check every change; the checks explain each failure:
 hugo --minify --panicOnWarning -s exampleSite -d <tmp>   # no --gc
 node tools/protect/seal.mjs <tmp> && node tools/protect/verify.mjs <tmp>
 node tools/ci/budget.mjs <tmp> && node tools/ci/i18n.mjs
-node tools/ci/repo-lint.mjs --site <tmp> && node --test tools/ci/repo-lint.test.mjs
+node tools/ci/repo-lint.mjs --site <tmp> && node --test tools/ci/repo-lint.test.mjs tools/protect/protect.test.mjs
 npm ci --prefix tools/ci && npm run --prefix tools/ci lint
 ```
 

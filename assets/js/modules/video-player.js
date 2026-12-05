@@ -7,7 +7,9 @@
  *
  * Before the first play only the centred Play button shows; the bar is inert
  * (out of the tab order) until playback starts. Starting from the centred
- * button, which then disappears, moves focus to the bar's Play/Pause button.
+ * button with the keyboard moves focus to the bar's Play/Pause button (the
+ * centred one disappears); a pointer click moves no focus, so the bar fades
+ * as usual. The bar stays up only while keyboard focus is inside the player.
  */
 import { enhance } from "./media-transport.js";
 import { claim } from "./content-ready.js";
@@ -42,7 +44,7 @@ function setup(root) {
   if (controls && !root.classList.contains("has-started")) controls.inert = true;
   const started = () => {
     if (controls) controls.inert = false;
-    if (bigPlay && document.activeElement === bigPlay) barPlay?.focus({ preventScroll: true });
+    if (bigPlay?.matches(":focus-visible")) barPlay?.focus({ preventScroll: true });
   };
   // play() unpauses at once; its "play" event (which hides this button) follows.
   bigPlay?.addEventListener("click", () => {
@@ -107,14 +109,14 @@ function setup(root) {
     }
   });
 
-  // Idle fade of the controls during playback; they also fade once focus
-  // leaves the player.
+  // Idle fade of the controls during playback; keyboard focus inside the
+  // player keeps them up, and they fade once it leaves.
   let timer = 0;
   const wake = () => {
     root.classList.add("is-active");
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      if (!frame.matches(":focus-within") && !media.paused) root.classList.remove("is-active");
+      if (!frame.querySelector(":focus-visible") && !media.paused) root.classList.remove("is-active");
     }, IDLE_MS);
   };
   for (const type of ["pointermove", "pointerdown", "focusin", "focusout"]) frame.addEventListener(type, wake);

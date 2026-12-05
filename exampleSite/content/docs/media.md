@@ -20,7 +20,7 @@ Every media path, in a shortcode or a Markdown image, is looked up in this order
 
 A local path that matches nothing fails the build.
 
-Images from the first three places get WebP versions from 480 to 2400 pixels wide and a placeholder. Images in `static/` only have their size read. SVG and GIF files are used as they are.
+Images from the first three places get WebP versions from 480 to 1600 pixels wide and a placeholder. Images in `static/` only have their size read. SVG and GIF files are used as they are.
 
 ### Remote images {#remote-images}
 

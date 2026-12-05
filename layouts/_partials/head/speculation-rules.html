@@ -11,11 +11,13 @@
   {{- if .enable }}
     {{- $action := .action | default "prefetch" }}
     {{- if not (in (slice "prefetch" "prerender") $action) }}
-      {{- errorf "hugo-theme-icy: params.speculationRules.action must be prefetch or prerender, got %q" $action }}
+      {{- warnf "hugo-theme-icy: params.speculationRules.action must be prefetch or prerender, got %q; using prefetch" $action }}
+      {{- $action = "prefetch" }}
     {{- end }}
     {{- $eagerness := .eagerness | default "moderate" }}
     {{- if not (in (slice "immediate" "eager" "moderate" "conservative") $eagerness) }}
-      {{- errorf "hugo-theme-icy: params.speculationRules.eagerness must be immediate, eager, moderate or conservative, got %q" $eagerness }}
+      {{- warnf "hugo-theme-icy: params.speculationRules.eagerness must be immediate, eager, moderate or conservative, got %q; using moderate" $eagerness }}
+      {{- $eagerness = "moderate" }}
     {{- end }}
     {{- /* The path of the baseURL, ending in "/" ("/" for a site at the root). */}}
     {{- $base := (urls.Parse site.BaseURL).Path | default "/" }}

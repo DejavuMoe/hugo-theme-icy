@@ -60,9 +60,8 @@ const COMPRESSIBLE = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", "
 const FINGERPRINTED = /(?:\.[0-9a-f]{16,}\.[a-z0-9]+|^m-[0-9a-f]{16}\.plm)$/i;
 
 function cacheControl(file) {
-  if (FINGERPRINTED.test(path.basename(file))) return "public, max-age=31536000, immutable";
-  if (COMPRESSIBLE.has(path.extname(file).toLowerCase())) return "no-cache";
-  return "public, max-age=3600";
+  // Anything else may change under the same name at the next build.
+  return FINGERPRINTED.test(path.basename(file)) ? "public, max-age=31536000, immutable" : "no-cache";
 }
 
 function parseArgs(argv) {
@@ -192,7 +191,7 @@ function serve(opts) {
       status = 206;
       headers["Content-Range"] = `bytes ${start}-${end}/${stat.size}`;
     }
-    if (compressible && status === 200 && req.method === "GET" && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "")) {
+    if (compressible && stat.size > 0 && status === 200 && req.method === "GET" && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "")) {
       headers["Content-Encoding"] = "gzip";
       res.writeHead(status, headers);
       createReadStream(file, { start, end }).pipe(createGzip()).pipe(res);

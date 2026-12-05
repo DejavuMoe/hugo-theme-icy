@@ -151,7 +151,8 @@
     ref = ""              # optional `ref` query parameter added to friend links
 
   # Prefetch / prerender same-site links on intent. Only links under the
-  # baseURL's path are speculated. Other values fail the build.
+  # baseURL's path are speculated. Other values are replaced by the defaults
+  # below, with a warning.
   [params.speculationRules]
     enable = true
     action = "prefetch"   # prefetch | prerender
