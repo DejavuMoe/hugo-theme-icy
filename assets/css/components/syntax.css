@@ -146,7 +146,7 @@
 
   &[data-state="copied"] {
     background-color: var(--color-accent-soft);
-    color: var(--color-accent);
+    color: var(--color-accent-ink);
   }
 
   &[data-state="failed"] {

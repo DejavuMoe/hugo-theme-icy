@@ -20,6 +20,10 @@
           module loads them when needed with loadVendor(name) from
           assets/js/modules/vendor.js
     needs other features loaded with this one
+    lazy  bool: a stylesheet that is not linked in <head> and cannot be
+          registered with use.html; the partial that owns it builds it with
+          func/css-asset.html and hands its URL to a script that loads it on
+          demand (comments/ecoku.html)
 */ -}}
 {{- return slice
   (dict "name" "entries")
@@ -49,6 +53,7 @@
   (dict "name" "changelog" "needs" (slice "entries"))
   (dict "name" "qrcode" "js" true)
   (dict "name" "comments" "js" true)
+  (dict "name" "comments-ecoku" "lazy" true)
   (dict "name" "protected" "js" true)
   (dict "name" "wechat" "js" true "vendor" (slice "js/vendor/darkmode.min.js"))
 -}}

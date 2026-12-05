@@ -40,17 +40,6 @@
   border-radius: var(--radius-m);
   background-color: var(--color-surface);
 
-  /* Blurred placeholder behind the image. */
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--lqip, none) center / cover no-repeat;
-    filter: blur(1rem);
-    scale: 1.1;
-  }
-
   & img {
     display: block;
     inline-size: auto;
@@ -63,11 +52,18 @@
      with transparency show the page behind them, not a tinted box. */
   &[data-loaded] {
     background-color: transparent;
-
-    &::before {
-      content: none;
-    }
   }
+}
+
+/* The figure's inline placeholder is inherited by its frame. */
+:where(.figure[style^="--lqip:"]) > .media-frame:where(:not([data-loaded]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--lqip, none) center / cover no-repeat;
+  filter: blur(1rem);
+  scale: 1.1;
 }
 
 a.media-frame[data-viewer] {

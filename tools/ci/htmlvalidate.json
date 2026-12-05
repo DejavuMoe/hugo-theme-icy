@@ -1,7 +1,26 @@
 {
   "extends": ["html-validate:standard"],
+  "transform": { "^.*\\.html$": "tools/ci/htmlvalidate-transform.mjs" },
   "rules": {
-    "element-required-attributes": "off",
-    "element-required-content": "off"
+    "attr-quotes": "off",
+    "doctype-style": "off",
+    "no-inline-style": "off",
+    "element-required-attributes": "error",
+    "element-required-content": "error",
+    "no-implicit-button-type": "error",
+    "area-alt": "error",
+    "aria-hidden-body": "error",
+    "empty-title": "error",
+    "heading-level": "error",
+    "long-title": "error",
+    "no-dup-attr": "error",
+    "no-dup-id": "error",
+    "wcag/h30": "error",
+    "wcag/h32": "error",
+    "wcag/h36": "error",
+    "wcag/h37": "error",
+    "wcag/h63": "error",
+    "wcag/h67": "error",
+    "wcag/h71": "error"
   }
 }

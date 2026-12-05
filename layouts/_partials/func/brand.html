@@ -44,6 +44,7 @@
 {{- with $out.icon192 }}{{ $icons = $icons | append (dict "src" .RelPermalink "sizes" "192x192" "type" "image/png") }}{{ end }}
 {{- with $out.icon512 }}{{ $icons = $icons | append (dict "src" .RelPermalink "sizes" "512x512" "type" "image/png" "purpose" "any") }}{{ end }}
 {{- $manifest := dict
+  "id" site.Home.RelPermalink
   "name" site.Title
   "short_name" (site.Params.shortName | default site.Title)
   "lang" (site.Language.Locale | default site.Language.Lang)

@@ -30,6 +30,8 @@
     <input id="search-input" class="search-input" type="search" name="q"
       placeholder="{{ .Params.placeholder | default (T "searchPlaceholder") }}" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus>
   </span>
+  {{- /* An explicit submit button (WCAG H32), invisible: Enter submits as before. */}}
+  <button class="visually-hidden" type="submit">{{ T "search" }}</button>
 </form>
 
 <p class="search-status" role="status" aria-live="polite">{{ T "searchHint" }}</p>

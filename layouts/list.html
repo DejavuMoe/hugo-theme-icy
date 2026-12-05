@@ -11,7 +11,9 @@
 <span hidden data-icy-term-public="{{ len (where .Pages "Params.protected.enabled" "!=" true) }}"></span>
   {{- end }}
 {{- end }}
-{{- $isArchive := or (in site.MainSections .Type) (eq .Kind "term") }}
+{{- /* The archive and its pager (func/archive.html; head.html reads the pager too). */}}
+{{- $archive := partial "func/archive.html" . }}
+{{- $isArchive := $archive.archive }}
 <header class="page-heading">
   <h1 class="page-title">{{ .Title }}</h1>
   {{- with .Description }}
@@ -24,19 +26,13 @@
   {{- end }}
 </header>
 
-{{- with .Content }}
-{{- partial "assets/use.html" (dict "page" $ "feature" "prose") }}
-<div class="prose page-intro">{{ . }}</div>
-{{- end }}
+{{- partial "page-intro.html" (dict "page" .) }}
 
 {{- if $isArchive }}
   {{- $list := site.Params.list | default dict }}
-  {{- $pages := .RegularPagesRecursive.ByDate.Reverse }}
-  {{- $paginator := false }}
-  {{- if $list.paginate }}
-    {{- $paginator = .Paginate $pages }}
-    {{- $pages = $paginator.Pages }}
-  {{- end }}
+  {{- $pages := $archive.pages }}
+  {{- $paginator := $archive.paginator }}
+  {{- if $paginator }}{{ $pages = $paginator.Pages }}{{ end }}
 
   {{- if ne $list.groupByYear false }}
     {{- range $pages.GroupByDate "2006" }}

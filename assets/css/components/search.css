@@ -21,7 +21,8 @@
 .search-input {
   inline-size: 100%;
   min-block-size: 3rem;
-  padding: var(--space-2) var(--space-4) var(--space-2) calc(var(--space-4) * 2 + 1.25em);
+  padding-block: var(--space-2);
+  padding-inline: calc(var(--space-4) * 2 + 1.25em) var(--space-4);
   border: var(--rule);
   border-radius: var(--radius-l);
   background-color: var(--color-bg);
@@ -39,8 +40,15 @@
 
   &:focus-visible {
     border-color: var(--color-accent);
-    outline: 2px solid var(--color-accent-soft);
+    outline: 2px solid var(--color-accent-line);
     outline-offset: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .search-input:focus-visible {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
   }
 }
 

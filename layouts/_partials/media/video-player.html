@@ -13,21 +13,22 @@
   {{- $poster := partial "func/resolve-media.html" (dict "page" $page "src" . "label" "video shortcode" "position" $.position) }}
   {{- $posterURL = $poster.url }}
   {{- with $poster.resource }}
-    {{- if and (eq .ResourceType "image") (in (slice "jpeg" "png" "webp" "tiff" "bmp") .MediaType.SubType) (gt .Width 1600) }}
-      {{- $posterURL = (.Resize "1600x webp q80").RelPermalink }}
+    {{- /* Posters become WebP (the same picture, a smaller file); larger than 1600px they are scaled down too. */}}
+    {{- if and (eq .ResourceType "image") (in (partialCached "func/raster-types.html" "raster") .MediaType.SubType) }}
+      {{- if gt .Width 1600 }}
+        {{- $posterURL = (.Resize "1600x webp q80").RelPermalink }}
+      {{- else if ne .MediaType.SubType "webp" }}
+        {{- $posterURL = (.Process "webp q80").RelPermalink }}
+      {{- end }}
     {{- end }}
   {{- end }}
   {{- if and $poster.width $poster.height }}{{ $ratio = printf "%d / %d" $poster.width $poster.height }}{{ end }}
 {{- end }}
 {{- with .ratio }}
-  {{- if not (findRE `^\d+(\.\d+)?\s*/\s*\d+(\.\d+)?$` .) }}
-    {{- errorf "video shortcode: ratio must look like 16/9, got %q: %s" . $.position }}
-  {{- end }}
-  {{- $ratio = replace . "/" " / " }}
+  {{- $ratio = (partial "func/ratio.html" (dict "ratio" . "error" "video shortcode" "position" $.position)).css }}
 {{- end }}
 {{- $title := .title }}
-{{- $parts := split $ratio "/" }}
-{{- $ratioValue := div (float (index $parts 0 | strings.TrimSpace)) (float (index $parts 1 | strings.TrimSpace)) }}
+{{- $ratioValue := (partial "func/ratio.html" (dict "ratio" $ratio "error" "video shortcode" "position" .position)).value }}
 
 {{- /* Without an explicit ratio, video.js adopts the file's own proportions once
      its metadata loads (16:9 or the poster's ratio until then). */}}
@@ -62,7 +63,7 @@
         {{- partial "icon.html" (dict "name" "fullscreen-exit" "class" "icon-fullscreen-exit") -}}
       </button>
     </div>{{ "<!--/ui-->" | safeHTML }}
-    {{ "<!--ui-->" | safeHTML }}<p class="media-error video-error" role="status">{{ T "mediaError" }} <a href="{{ $video.url }}">{{ T "openFile" }}</a></p>{{ "<!--/ui-->" | safeHTML }}
+    {{ "<!--ui-->" | safeHTML }}<p class="media-error video-error" role="status"><span>{{ T "mediaError" }}</span> <button class="media-retry" type="button" data-retry>{{ T "retry" }}</button> <a href="{{ $video.url }}">{{ T "openFile" }}</a></p>{{ "<!--/ui-->" | safeHTML }}
   </div>
   {{- with $title }}
   <figcaption>{{ . }}</figcaption>

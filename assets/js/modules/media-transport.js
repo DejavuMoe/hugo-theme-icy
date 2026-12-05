@@ -13,6 +13,9 @@
  * (0–100%) for styling and a readable aria-valuetext.
  *
  * Audible playback claims media focus, so other players on the page pause.
+ *
+ * enhance() is the usual entry: it swaps the element's native controls for
+ * the theme's (shared by the audio and video players) and binds them.
  */
 import { claimMediaFocus, onMediaFocus } from "./media-focus.js";
 
@@ -27,12 +30,22 @@ export function formatTime(seconds) {
   return `${h ? `${h}:` : ""}${mm}:${String(s).padStart(2, "0")}`;
 }
 
+/** Replace the native controls of media inside root with the theme's, then bind them. */
+export function enhance(root, media) {
+  media.removeAttribute("controls");
+  root.querySelector("[data-controls]")?.removeAttribute("hidden");
+  for (const b of root.querySelectorAll("[data-play]")) b.removeAttribute("hidden");
+  root.classList.add("is-enhanced");
+  return bindTransport({ root, media });
+}
+
 export function bindTransport({ root, media }) {
   const playButtons = [...root.querySelectorAll("[data-play]")];
   const seek = root.querySelector("[data-seek]");
   const current = root.querySelector("[data-current]");
   const duration = root.querySelector("[data-duration]");
   let seeking = false;
+  let seekFrame = 0;
 
   const setState = (name, on) => root.classList.toggle(name, on);
 
@@ -46,9 +59,12 @@ export function bindTransport({ root, media }) {
     }
   };
 
+  const target = () => (Number(seek.value) / SEEK_MAX) * media.duration;
+
   const renderTime = () => {
     const total = media.duration;
-    const now = media.currentTime;
+    // While the thumb is dragged, show where it points (the seek itself waits for the next frame).
+    const now = seeking && Number.isFinite(total) ? target() : media.currentTime;
     if (current) current.textContent = formatTime(now);
     if (duration && Number.isFinite(total)) duration.textContent = formatTime(total);
     if (seek) {
@@ -71,6 +87,7 @@ export function bindTransport({ root, media }) {
     else media.pause();
   };
 
+  // Resolves to nothing once playing, or to the error's name.
   const play = async () => {
     try {
       await media.play();
@@ -78,21 +95,40 @@ export function bindTransport({ root, media }) {
       // AbortError: a newer load replaced this one. NotAllowedError: the
       // browser blocked playback (autoplay policy) — the file itself is fine.
       if (error?.name !== "AbortError" && error?.name !== "NotAllowedError") setState("has-error", true);
+      return error?.name;
     }
   };
 
   for (const button of playButtons) button.addEventListener("click", toggle);
 
+  const retry = root.querySelector("[data-retry]");
+  retry?.addEventListener("click", () => {
+    setState("has-error", false);
+    media.load();
+    play();
+  });
+
   if (seek) {
     seek.max = String(SEEK_MAX);
+    // Dragging fires input far more often than a decoder can seek: seek at
+    // most once a frame (to a nearby keyframe where fastSeek exists), then to
+    // the exact spot on release.
+    const seekTo = (exact) => {
+      seekFrame = 0;
+      if (!Number.isFinite(media.duration)) return;
+      if (exact || !media.fastSeek) media.currentTime = target();
+      else media.fastSeek(target());
+    };
     seek.addEventListener("input", () => {
       seeking = true;
-      if (Number.isFinite(media.duration)) {
-        media.currentTime = (Number(seek.value) / SEEK_MAX) * media.duration;
-      }
+      if (!seekFrame) seekFrame = requestAnimationFrame(() => seekTo(false));
       renderTime();
     });
-    seek.addEventListener("change", () => { seeking = false; });
+    seek.addEventListener("change", () => {
+      cancelAnimationFrame(seekFrame);
+      seekTo(true);
+      seeking = false;
+    });
   }
 
   media.addEventListener("play", () => {
@@ -109,6 +145,10 @@ export function bindTransport({ root, media }) {
     setState("is-ended", true);
     renderPlay();
   });
+  // A new source, or playback that got going, deserves a fresh start.
+  for (const type of ["loadstart", "playing"]) {
+    media.addEventListener(type, () => setState("has-error", false));
+  }
   media.addEventListener("waiting", () => setState("is-loading", true));
   for (const type of ["playing", "canplay", "pause", "error"]) {
     media.addEventListener(type, () => setState("is-loading", false));

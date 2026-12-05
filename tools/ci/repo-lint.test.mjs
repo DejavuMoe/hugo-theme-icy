@@ -114,6 +114,22 @@ describe("repo-lint rules", () => {
     assert.match(errs[0], /@media \(hover: hover\)/);
   });
 
+  it("catches a :hover background nested in a non-hover @media", () => {
+    const css = ".card:hover { @media (min-width: 40em) { background: var(--surface); } }";
+    const errs = lintCssHover(css, "assets/css/nested.css");
+    assert.equal(errs.length, 1);
+    assert.match(errs[0], /@media \(hover: hover\)/);
+  });
+
+  it("requires every comma-separated @media alternative to imply hover: hover", () => {
+    const bad = "@media (hover: hover), (pointer: coarse) { .card:hover { background: var(--surface); } }";
+    const errs = lintCssHover(bad, "assets/css/alternatives.css");
+    assert.equal(errs.length, 1);
+
+    const ok = "@media (hover: hover), (hover: hover) and (pointer: fine) { .card:hover { background: var(--surface); } }";
+    assert.deepEqual(lintCssHover(ok, "assets/css/alternatives-ok.css"), []);
+  });
+
   it("validates Chinese spacing while allowing headings and tables", () => {
     const goodMd = `+++\ntitle = '测试'\n+++\n\n## 标签页 {#tabs}\n\n这里有 \`code\` 和 **粗体** 还有 [链接](/docs/)。\n\n| 参数 | 默认值 |\n| --- | --- |\n| \`open\` | \`false\` |\n`;
     assert.deepEqual(lintChineseSpacing(goodMd, "exampleSite/content/docs/test.zh-cn.md"), []);

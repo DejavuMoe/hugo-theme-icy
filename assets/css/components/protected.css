@@ -60,6 +60,24 @@
   }
 }
 
+@media (pointer: coarse) {
+  .protected-input {
+    font-size: var(--text-base);
+  }
+}
+
+@media (forced-colors: active) {
+  .protected-input:focus-visible {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .protected-submit {
+    border: 1px solid ButtonBorder;
+  }
+}
+
 .protected-submit {
   position: absolute;
   inset-block: 0.3125rem;

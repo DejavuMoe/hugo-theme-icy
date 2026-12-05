@@ -53,24 +53,8 @@
   {{- end }}
 {{- else }}
   {{- $path := strings.TrimPrefix "./" $u.Path }}
-  {{- with .page.Resources.Get $path }}
-    {{- $res = . }}
-  {{- else with resources.Get (strings.TrimPrefix "/" $path) }}
-    {{- $res = . }}
-  {{- end }}
-  {{- if and (not $res) (hasPrefix $path "/") }}
-    {{- /* A file in another page's bundle, possibly in a subfolder of it:
-         /posts/other-post/song.m4a, /friends/img/a.webp (bundle /friends).
-         Walk up the path until a page owns the remainder as a resource. */}}
-    {{- $segments := split (strings.Trim $path "/") "/" }}
-    {{- range $i := seq (sub (len $segments) 1) 1 }}
-      {{- if not $res }}
-        {{- with site.GetPage (printf "/%s" (delimit (first $i $segments) "/")) }}
-          {{- with .Resources.Get (delimit (after $i $segments) "/") }}{{ $res = . }}{{ end }}
-        {{- end }}
-      {{- end }}
-    {{- end }}
-  {{- end }}
+  {{- /* Page bundle, assets/, then a file in another page's bundle (func/find-resource.html). */}}
+  {{- $res = (partial "func/find-resource.html" (dict "page" .page "path" $path)).resource }}
   {{- if $res }}
   {{- else }}
     {{- $static := path.Join "static" (strings.TrimPrefix "/" $path) }}

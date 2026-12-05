@@ -6,11 +6,14 @@
  *
  * The current section is the last heading whose top has passed a reading
  * line ~25% down the viewport. Recomputed at most once per animation frame
- * while scrolling (passive listener + rAF): the work is a handful of layout
- * reads with no writes in between, and it stays correct across long jumps
- * (anchor links, Home/End) where intersection notifications can be skipped.
+ * while scrolling (passive listener + rAF): a binary search over the
+ * headings in document order, so O(log n) layout reads with no writes in
+ * between, and it stays correct across long jumps (anchor links, Home/End)
+ * where intersection notifications can be skipped. The open sheet closes
+ * when the page is left (popover-layout.js).
  */
 import { closeWithInvoker } from "./popover-layout.js";
+import { rafThrottle, safeDecode } from "./dom.js";
 
 const READING_LINE = 0.25;
 
@@ -21,7 +24,7 @@ export function initToc() {
   const links = new Map(); // id -> [a, a]
   for (const toc of tocs) {
     for (const a of toc.querySelectorAll('a[href^="#"]')) {
-      const id = decodeURIComponent(a.hash.slice(1));
+      const id = safeDecode(a.hash.slice(1));
       if (!links.has(id)) links.set(id, []);
       links.get(id).push(a);
     }
@@ -55,23 +58,32 @@ export function initToc() {
     }
   };
 
+  // The last heading at or above the line. A heading without a box (in a
+  // closed <details>) has no position: the next one with a box stands in.
   const recompute = () => {
     const line = window.innerHeight * READING_LINE;
-    let active = null;
-    for (const h of headings) {
-      if (h.getBoundingClientRect().top <= line) active = h;
-      else break;
+    let lo = 0;
+    let hi = headings.length - 1;
+    let active = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      let probe = mid;
+      let r = headings[probe].getBoundingClientRect();
+      while (!r.width && !r.height && probe < hi) r = headings[++probe].getBoundingClientRect();
+      if ((r.width || r.height) && r.top <= line) {
+        active = probe;
+        lo = probe + 1;
+      } else {
+        hi = mid - 1;
+      }
     }
-    setCurrent(active?.id ?? null);
+    setCurrent(headings[active]?.id ?? null);
   };
 
-  let frame = 0;
-  const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(() => { frame = 0; recompute(); });
-  };
+  const schedule = rafThrottle(recompute);
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule, { passive: true });
-  recompute();
+  schedule();
 
   // Close the sheet after choosing a section; on opening, bring the current
   // section into view inside the sheet (never scrolling the page).

@@ -58,7 +58,10 @@
 
   # One accent color drives the palette: links, current state, emphasis.
   # The dark-scheme accent and the tinted greys are derived from it; set
-  # accentDark only to override the derived dark accent.
+  # accentDark only to override the derived dark accent. A value is a CSS
+  # color: #rgb, #rgba, #rrggbb, #rrggbbaa, or rgb() hsl() hwb() lab() lch()
+  # oklab() oklch() with numbers; anything else (#12345, rgb(nope), a color
+  # name) is ignored with a warning and the default stays.
   [params.style]
     accent = "#b75133"
     # accentDark = ""
@@ -66,7 +69,9 @@
   # Fonts. By default Icy uses system fonts only: system-ui for Latin text,
   # plus each platform's CJK face on Chinese, Japanese and Korean pages
   # (assets/css/base/tokens.css). Set a CSS font-family list to replace the
-  # default; set it per language under [languages.<lang>.params.fonts].
+  # default; set it per language under [languages.<lang>.params.fonts]. Names
+  # are comma-separated, quoted ones with matching quotes; a malformed list
+  # (unmatched quote, empty entry) is ignored with a warning.
   # [params.fonts]
   #   sans = ''               # e.g. '"Inter", system-ui, sans-serif'
   #   mono = ''               # e.g. '"JetBrains Mono", ui-monospace, monospace'
@@ -99,7 +104,7 @@
   [params.verification]
 
   [params.rss]
-    fullText = false            # include full content (<content:encoded>)
+    fullText = false            # include full content (<content:encoded>): theme markup and data attributes removed, links made absolute
 
   [params.robots]
     blockAI = false             # disallow known AI crawlers in robots.txt
@@ -111,8 +116,8 @@
     #   serverURL = "https://comments.example.com"
     #   siteId = "example.com"
     #   scriptURL = ""      # default: <serverURL>/client/ecoku-loader.js
-    #   cssURL = "none"     # default: the theme styles the comments; set Ecoku's CSS URL to use its own
-    #   pageSize = 10
+    #   cssURL = "none"     # default: the theme styles the comments (its stylesheet loads with the comments, on demand); set Ecoku's CSS URL to use its own
+    #   pageSize = 10       # comments per page, 1–100
     #   theme = "auto"      # auto | light | dark
     #   i18n = ""           # en | zh-CN | zh-Hant; default: from the page language
 
@@ -130,7 +135,7 @@
   #   since = 0                 # first copyright year; 0 = year of the earliest dated page
   #   poweredBy = true          # "Powered by Hugo & Icy"
   #   text = ""
-  #   [params.footer.credit]
+  #   [params.footer.credit]   # name and url are both required, or the credit is left out with a warning
   #     prefix = "Hosted on"
   #     name = ""
   #     url = ""
@@ -145,10 +150,12 @@
   [params.friends]
     ref = ""              # optional `ref` query parameter added to friend links
 
+  # Prefetch / prerender same-site links on intent. Only links under the
+  # baseURL's path are speculated. Other values fail the build.
   [params.speculationRules]
     enable = true
     action = "prefetch"   # prefetch | prerender
-    eagerness = "moderate"
+    eagerness = "moderate"  # immediate | eager | moderate | conservative
 
   # WeChat Official Account export, in local preview only: under `hugo server`,
   # add #wechat to the address of an article to copy it for the WeChat editor.

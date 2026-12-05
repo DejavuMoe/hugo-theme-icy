@@ -92,6 +92,18 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .youtube-play {
+    transition: background-color var(--duration-quick) var(--ease-out);
+
+    @media (hover: hover) {
+      .youtube-poster:hover & {
+        scale: 1;
+      }
+    }
+  }
+}
+
 .youtube-message {
   position: absolute;
   inset: 0;

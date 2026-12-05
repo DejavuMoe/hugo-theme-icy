@@ -14,9 +14,8 @@
 {{- with .Get "width" }}{{ $media = merge $media (dict "width" (int .)) }}{{ end }}
 {{- with .Get "height" }}{{ $media = merge $media (dict "height" (int .)) }}{{ end }}
 {{- with .Get "ratio" }}
-  {{- $parts := split . "/" }}
-  {{- if ne (len $parts) 2 }}{{ errorf "gallery-item shortcode: ratio must look like 4/3, got %q: %s" . $.Position }}{{ end }}
-  {{- $media = merge $media (dict "width" (int (index $parts 0)) "height" (int (index $parts 1))) }}
+  {{- $r := partial "func/ratio.html" (dict "ratio" . "error" "gallery-item shortcode" "position" $.Position) }}
+  {{- $media = merge $media (dict "width" (int $r.width) "height" (int $r.height)) }}
 {{- end }}
 {{- if not (and $media.width $media.height) }}
   {{- errorf "gallery-item shortcode: cannot read the size of %q; add width/height or ratio: %s" (.Get "src") .Position }}
@@ -26,6 +25,9 @@
   {{- errorf "gallery-item shortcode: loading must be lazy or eager, got %q: %s" $loading .Position }}
 {{- end }}
 {{- $article := site.Params.article | default dict }}
+{{- /* A one-column gallery shows the tile at article width. */}}
+{{- $sizes := "(max-width: 44rem) 50vw, 22rem" }}
+{{- if eq (.Parent.Get "columns" | default "auto" | string) "1" }}{{ $sizes = "(max-width: 44rem) 100vw, 44rem" }}{{ end }}
 {{- partial "media/figure.html" (dict
   "page" .Page
   "media" $media
@@ -36,5 +38,5 @@
   "zoomSrc" (.Get "zoomSrc")
   "variant" "tile"
   "loading" $loading
-  "sizes" "(max-width: 44rem) 50vw, 22rem"
+  "sizes" $sizes
 ) }}

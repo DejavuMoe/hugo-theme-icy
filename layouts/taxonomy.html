@@ -50,10 +50,7 @@
   {{- end }}
 </header>
 
-{{- with .Content }}
-{{- partial "assets/use.html" (dict "page" $ "feature" "prose") }}
-<div class="prose page-intro">{{ . }}</div>
-{{- end }}
+{{- partial "page-intro.html" (dict "page" .) }}
 
 {{- /* A book-style index, as at the back of a book: groups by initial flow
      through columns; each tag is a row — name, a dotted leader, the number

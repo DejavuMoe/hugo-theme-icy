@@ -8,10 +8,14 @@
  */
 import { claim } from "./content-ready.js";
 import { loadVendor } from "./vendor.js";
+import { yieldToMain } from "./dom.js";
 
 const MARGIN = "100% 0px";
 
 let observer;
+// Diagrams render one after another, yielding between them, so several
+// coming into view together never make one long task.
+let queue = Promise.resolve();
 
 async function render(figure) {
   const source = figure.querySelector(":scope > pre.pele-source");
@@ -59,7 +63,8 @@ export function initPele(root = document) {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         observer.unobserve(entry.target);
-        render(entry.target);
+        const figure = entry.target;
+        queue = queue.then(() => render(figure)).catch(() => {}).then(yieldToMain);
       }
     },
     { rootMargin: MARGIN },

@@ -24,9 +24,7 @@
   {{- $cover := partial "func/resolve-media.html" (dict "page" $page "src" . "label" $.label "position" $.position) }}
   {{- $coverURL = $cover.url }}
   {{- with $cover.resource }}
-    {{- if and (eq .ResourceType "image") (ne .MediaType.SubType "svg") (ne .MediaType.SubType "gif") }}
-      {{- $coverURL = (.Fill "160x160 webp q80 center").RelPermalink }}
-    {{- end }}
+    {{- $coverURL = partial "func/thumb.html" (dict "resource" . "size" "160x160") }}
   {{- end }}
 {{- end }}
 
@@ -73,12 +71,12 @@
     {{- with $details }}
     <p class="audio-details">{{ range . }}<span>{{ . }}</span>{{ end }}</p>
     {{- end }}
-    <audio class="media-native" src="{{ $audio.url }}" controls preload="{{ cond (eq $variant "row") "none" "metadata" }}"></audio>
+    <audio class="media-native" src="{{ $audio.url }}" aria-label="{{ $title }}" controls preload="{{ cond (eq $variant "row") "none" "metadata" }}"></audio>
     {{ "<!--ui-->" | safeHTML }}<div class="media-progress" data-controls hidden>
       <input class="media-seek" type="range" min="0" max="1000" step="1" value="0" data-seek aria-label="{{ T "seekTitle" (dict "Title" $title) }}">
       <span class="media-time numeric"><span data-current>0:00</span><span class="media-time-sep" aria-hidden="true">/</span><span data-duration>--:--</span></span>
     </div>{{ "<!--/ui-->" | safeHTML }}
-    {{ "<!--ui-->" | safeHTML }}<p class="media-error" role="status">{{ T "mediaError" }} <a href="{{ $audio.url }}">{{ T "openFile" }}</a></p>{{ "<!--/ui-->" | safeHTML }}
+    {{ "<!--ui-->" | safeHTML }}<p class="media-error" role="status"><span>{{ T "mediaError" }}</span> <button class="media-retry" type="button" data-retry>{{ T "retry" }}</button> <a href="{{ $audio.url }}">{{ T "openFile" }}</a></p>{{ "<!--/ui-->" | safeHTML }}
   </div>
 </figure>
 {{- /* chomp trailing newline */ -}}

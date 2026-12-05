@@ -13,11 +13,7 @@
 {{- range slice "media" "livephoto" }}{{ partial "assets/use.html" (dict "page" $page "feature" .) }}{{ end }}
 {{- if .zoom }}{{ partial "assets/use.html" (dict "page" $page "feature" "viewer") }}{{ end }}
 
-{{- $style := "" }}
-{{- with partial "func/lqip.html" $still }}{{ $style = printf "--lqip: %s;" . }}{{ end }}
-{{- if and $still.width $still.height }}
-  {{- $style = printf "%s --ratio: %.4f;" $style (div (float $still.width) $still.height) }}
-{{- end }}
+{{- $style := partial "func/media-style.html" (dict "media" $still "ratio" true) }}
 {{- $img := partial "media/img.html" (dict "media" $still "alt" .alt) }}
 
 <figure class="figure live-photo" data-live-photo data-align="center"

@@ -1,17 +1,19 @@
 {{- /*
   Tables scroll horizontally inside a focusable region instead of overflowing the page.
-  Alignment uses data attributes (no inline styles, CSP-friendly).
+  Alignment uses data attributes (no inline styles, CSP-friendly). Block
+  attributes ({.class #id}) are written escaped; a name that is not a valid
+  attribute name is skipped.
 */ -}}
-<div class="table-scroll" tabindex="0" role="region" aria-label="{{ T "table" }}">
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{ T "tableN" (dict "N" (add .Ordinal 1)) }}">
   <table
     {{- range $k, $v := .Attributes }}
-      {{- if $v }} {{ printf "%s=%q" $k (string $v) | safeHTMLAttr }}{{ end }}
+      {{- if and $v (findRE `^[A-Za-z_:][A-Za-z0-9_:.-]*$` $k) }} {{ printf `%s="%s"` $k (string $v | htmlEscape) | safeHTMLAttr }}{{ end }}
     {{- end }}>
     <thead>
       {{- range .THead }}
       <tr>
         {{- range . }}
-        <th {{- with .Alignment }} data-align="{{ . }}"{{ end }}>{{ .Text }}</th>
+        <th scope="col" {{- with .Alignment }} data-align="{{ . }}"{{ end }}>{{ .Text }}</th>
         {{- end }}
       </tr>
       {{- end }}

@@ -1,29 +1,35 @@
 /**
  * Lite YouTube embeds. Nothing is requested from YouTube until the reader
- * clicks the poster. Then a quick reachability probe runs: if YouTube can be
- * reached, a youtube-nocookie.com player replaces the poster and starts;
- * otherwise a message offers Retry and a direct link (the poster link itself
- * also works without JS).
+ * points at, focuses or clicks the poster. Pointing or focusing warms up:
+ * a preconnect and a quick reachability probe start, so a click right after
+ * resolves at once. On click, if YouTube can be reached, a
+ * youtube-nocookie.com player replaces the poster and starts; otherwise a
+ * message offers Retry and a direct link (the poster link itself also works
+ * without JS). Repeated clicks or Retry presses never start a second load.
  * Starting a video claims media focus; when another player claims it, the
  * embed is paused through the IFrame API's postMessage interface.
  */
 import { claimMediaFocus, onMediaFocus } from "./media-focus.js";
 import { claim } from "./content-ready.js";
 
-const PROBE_URL = "https://www.youtube-nocookie.com/favicon.ico";
-const PROBE_TIMEOUT_MS = 5000;
+const ORIGIN = "https://www.youtube-nocookie.com";
+const PROBE_URL = `${ORIGIN}/favicon.ico`;
+const PROBE_TIMEOUT_MS = 3500;
+
+let probe = null; // shared by every embed; a failed probe is forgotten so Retry probes again
 
 export function initYouTube(scope = document) {
   for (const root of claim(scope, "[data-youtube]", "youtube")) setup(root);
 }
 
 function reachable() {
-  return new Promise((resolve) => {
+  probe ??= new Promise((resolve) => {
     const img = new Image();
     const timer = window.setTimeout(() => done(false), PROBE_TIMEOUT_MS);
     function done(ok) {
       window.clearTimeout(timer);
       img.onload = img.onerror = null;
+      if (!ok) probe = null;
       resolve(ok);
     }
     img.onload = () => done(true);
@@ -31,6 +37,17 @@ function reachable() {
     img.referrerPolicy = "no-referrer";
     img.src = `${PROBE_URL}?_=${Date.now()}`;
   });
+  return probe;
+}
+
+function warm() {
+  if (!document.head.querySelector(`link[rel="preconnect"][href="${ORIGIN}"]`)) {
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = ORIGIN;
+    document.head.append(link);
+  }
+  reachable();
 }
 
 function setup(root) {
@@ -40,30 +57,44 @@ function setup(root) {
   const retry = root.querySelector("[data-youtube-retry]");
   if (!frame || !poster) return;
   let iframe = null;
+  let pending = null; // the load in progress
 
-  const load = async () => {
+  const start = async () => {
     root.classList.add("is-loading");
     if (message) message.hidden = true;
-    const ok = await reachable();
-    root.classList.remove("is-loading");
-    if (!ok) {
-      if (message) message.hidden = false;
-      retry?.focus();
-      return;
-    }
     const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1", enablejsapi: "1" });
     if (root.dataset.start) params.set("start", root.dataset.start);
     if (root.dataset.end) params.set("end", root.dataset.end);
-    iframe = document.createElement("iframe");
-    iframe.src = `https://www.youtube-nocookie.com/embed/${root.dataset.id}?${params}`;
-    iframe.title = root.dataset.title || "YouTube";
-    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    iframe.allowFullscreen = true;
-    iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    poster.replaceWith(iframe);
+    const next = document.createElement("iframe");
+    next.src = `${ORIGIN}/embed/${root.dataset.id}?${params}`;
+    next.title = root.dataset.title || "YouTube";
+    next.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    next.allowFullscreen = true;
+    next.referrerPolicy = "strict-origin-when-cross-origin";
+    // Mount immediately so clicks start loading without waiting on the probe;
+    // run the reachability probe in parallel and fall back if unreachable.
+    poster.replaceWith(next);
+    iframe = next;
     root.classList.add("is-playing");
-    iframe.focus();
-    claimMediaFocus(iframe);
+    next.focus();
+    claimMediaFocus(next);
+
+    const ok = await reachable();
+    root.classList.remove("is-loading");
+    if (!ok && iframe === next) {
+      next.replaceWith(poster);
+      iframe = null;
+      root.classList.remove("is-playing");
+      if (message) message.hidden = false;
+      retry?.focus();
+    }
+  };
+
+  const load = () => {
+    if (iframe || pending) return;
+    pending = start().finally(() => {
+      pending = null;
+    });
   };
 
   poster.addEventListener("click", (event) => {
@@ -71,11 +102,13 @@ function setup(root) {
     event.preventDefault();
     load();
   });
+  poster.addEventListener("pointerenter", warm, { once: true });
+  poster.addEventListener("focus", warm, { once: true });
   retry?.addEventListener("click", load);
 
   onMediaFocus((owner) => {
     if (iframe && owner !== iframe) {
-      iframe.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "*");
+      iframe.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), ORIGIN);
     }
   });
 }

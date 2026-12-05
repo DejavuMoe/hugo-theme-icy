@@ -6,10 +6,11 @@
  * keeps it open until the next click, Escape or a click elsewhere.
  */
 import { claim } from "./content-ready.js";
+import { rafThrottle } from "./dom.js";
+import { placeNear } from "./floating.js";
 
 const OPEN_DELAY_MS = 80;
 const CLOSE_DELAY_MS = 200;
-const GAP = 8;
 
 export function initQrcodes(root = document) {
   claim(root, "[data-qrcode]", "qrcode").forEach(enhance);
@@ -26,19 +27,7 @@ function enhance(item) {
   const isOpen = () => card.matches(":popover-open");
 
   const place = () => {
-    const b = button.getBoundingClientRect();
-    const c = card.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const left = Math.max(GAP, Math.min(b.left + b.width / 2 - c.width / 2, vw - c.width - GAP));
-    let top = b.top - GAP - c.height;
-    let side = "above";
-    if (top < GAP && b.bottom + GAP + c.height <= window.innerHeight - GAP) {
-      top = b.bottom + GAP;
-      side = "below";
-    }
-    card.style.left = `${Math.round(left)}px`;
-    card.style.top = `${Math.round(top)}px`;
-    card.dataset.side = side;
+    card.dataset.side = placeNear(button, card, true);
   };
 
   // showPopover() lays the card out at once, so it is placed before the
@@ -79,7 +68,9 @@ function enhance(item) {
     el.addEventListener("pointerleave", leave);
   }
 
-  const follow = () => place();
+  const follow = rafThrottle(() => {
+    if (isOpen()) place();
+  });
   card.addEventListener("toggle", (event) => {
     if (event.newState === "open") {
       window.addEventListener("scroll", follow, { passive: true });

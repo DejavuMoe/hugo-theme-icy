@@ -33,7 +33,7 @@
   (dict "label" "TOML" "lang" "toml" "ext" "toml" "code" (cond $fm (printf "+++\n%s\n+++" $toml) $toml))
   (dict "label" "YAML" "lang" "yaml" "ext" "yaml" "code" (cond $fm (printf "---\n%s\n---" $yaml) $yaml))
 }}
-{{- $id := printf "toggle-%s" (substr (md5 (printf "%s|%v" .Page.RelPermalink .Position)) 0 8) }}
+{{- $id := partial "func/shortcode-id.html" (dict "ctx" . "prefix" "toggle") }}
 {{- partial "assets/use.html" (dict "page" .Page "feature" "tabs") }}
 <div class="tabs code-toggle" data-tabs>
   {{ "<!--ui-->" | safeHTML }}<div class="tabs-list" role="tablist" aria-label="{{ T "configFormat" }}">

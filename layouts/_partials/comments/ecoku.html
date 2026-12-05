@@ -11,8 +11,11 @@
     siteId     (required)
     scriptURL  loader URL (default <serverURL>/client/ecoku-loader.js)
     cssURL     Ecoku stylesheet. Default "none": Ecoku loads no CSS and the
-               theme's components/comments-ecoku.css styles everything. Set a
-               URL (e.g. <serverURL>/client/ecoku.css) to use Ecoku's own.
+               theme's own stylesheet (assets/css/features/comments-ecoku.css,
+               built and fingerprinted here, loaded by comments.js together
+               with the loader: data-ecoku-css, data-ecoku-css-integrity)
+               styles everything. Set a URL (e.g.
+               <serverURL>/client/ecoku.css) to use Ecoku's own.
     pageSize   comments per page (1–100, default 10)
     theme      auto | light | dark (default auto: follows the page)
     i18n       en | zh-CN | zh-Hant (default: from the page's language)
@@ -37,6 +40,20 @@
   {{- else if hasPrefix $locale "zh" }}{{ $i18n = "zh-CN" }}
   {{- end }}
 {{- end }}
+{{- /* comments per page: 1–100 */}}
+{{- $pageSize := 10 }}
+{{- if ne $cfg.pageSize nil }}
+  {{- $pageSize = int $cfg.pageSize }}
+  {{- if or (lt $pageSize 1) (gt $pageSize 100) }}
+    {{- errorf "comments: params.comments.ecoku.pageSize must be between 1 and 100, got %v" $cfg.pageSize }}
+  {{- end }}
+{{- end }}
+{{- /* The theme's comment styles, loaded on demand with the loader (not in
+     the page's head: readers who never reach the comments never fetch them). */}}
+{{- $css := false }}
+{{- if eq ($cfg.cssURL | default "none") "none" }}
+  {{- $css = partialCached "func/css-asset.html" (dict "src" "css/features/comments-ecoku.css" "out" "css/comments-ecoku.css") "css/features/comments-ecoku.css" "css/comments-ecoku.css" }}
+{{- end }}
 {{- partial "assets/use.html" (dict "page" $page "feature" "comments") }}
 <div class="ecoku-shell" id="ecoku-comments" data-ecoku-comments data-comments-loader="{{ $script }}"
   aria-busy="false"
@@ -44,9 +61,12 @@
   data-site-id="{{ $cfg.siteId }}"
   data-page-key="{{ $page.RelPermalink }}"
   data-page-title="{{ $page.Title }}"
-  data-page-size="{{ $cfg.pageSize | default 10 }}"
+  data-page-size="{{ $pageSize }}"
   data-theme="{{ $cfg.theme | default "auto" }}"
   data-css-url="{{ $cfg.cssURL | default "none" }}"
+  data-error-text="{{ T "commentsError" }}"
+  {{- with $css }} data-ecoku-css="{{ .RelPermalink }}"
+  {{- with .Data.Integrity }} data-ecoku-css-integrity="{{ . }}"{{ end }}{{ end }}
   {{- with $i18n }} data-i18n="{{ . }}"{{ end }}>
   <div class="comments-status" data-ecoku-loader hidden>
     <p data-ecoku-status></p>

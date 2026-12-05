@@ -31,6 +31,10 @@
     inline-size: 1.25rem;
     block-size: 1.25rem;
   }
+
+  &:dir(rtl) {
+    inset-inline-end: max(var(--space-4), env(safe-area-inset-left));
+  }
 }
 
 /* Back to top: rises in once the reader is a screen down; the ring around
@@ -81,15 +85,17 @@
   }
 }
 
-/* Narrow article pages also show the contents button: stack above it. */
-.page-grid:has(> .toc-fab) > .back-to-top {
-  inset-block-end: calc(var(--fab-inset) + var(--fab-size) + var(--space-2));
-}
-
-/* Wide: the contents live in the rail; back to top takes the corner. */
-@container page (inline-size >= 75rem) {
+@supports selector(:popover-open) {
+  /* Narrow article pages also show the contents button: stack above it. */
   .page-grid:has(> .toc-fab) > .back-to-top {
-    inset-block-end: var(--fab-inset);
+    inset-block-end: calc(var(--fab-inset) + var(--fab-size) + var(--space-2));
+  }
+
+  /* Wide: the contents live in the rail; back to top takes the corner. */
+  @container page (inline-size >= 75rem) {
+    .page-grid:has(> .toc-fab) > .back-to-top {
+      inset-block-end: var(--fab-inset);
+    }
   }
 }
 

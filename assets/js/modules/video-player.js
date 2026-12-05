@@ -4,8 +4,12 @@
  * during playback; any pointer movement, touch or keyboard focus brings them
  * back. Fullscreen uses the frame (so the bar comes along), falling back to
  * the video element's own fullscreen on iOS.
+ *
+ * Before the first play only the centred Play button shows; the bar is inert
+ * (out of the tab order) until playback starts. Starting from the centred
+ * button, which then disappears, moves focus to the bar's Play/Pause button.
  */
-import { bindTransport } from "./media-transport.js";
+import { enhance } from "./media-transport.js";
 import { claim } from "./content-ready.js";
 
 const IDLE_MS = 2500;
@@ -29,14 +33,37 @@ function setup(root) {
   media.addEventListener("loadedmetadata", fitRatio);
   fitRatio();
 
-  media.removeAttribute("controls");
-  root.querySelector("[data-controls]")?.removeAttribute("hidden");
-  for (const b of root.querySelectorAll("[data-play]")) b.removeAttribute("hidden");
-  root.classList.add("is-enhanced");
-  const transport = bindTransport({ root, media });
+  const transport = enhance(root, media);
 
-  // Clicking the picture toggles playback.
-  media.addEventListener("click", () => transport.toggle());
+  // The bar stays out of reach until playback starts.
+  const controls = root.querySelector("[data-controls]");
+  const bigPlay = [...root.querySelectorAll("[data-play]")].find((b) => !controls?.contains(b));
+  const barPlay = controls?.querySelector("[data-play]");
+  if (controls && !root.classList.contains("has-started")) controls.inert = true;
+  const started = () => {
+    if (controls) controls.inert = false;
+    if (bigPlay && document.activeElement === bigPlay) barPlay?.focus({ preventScroll: true });
+  };
+  // play() unpauses at once; its "play" event (which hides this button) follows.
+  bigPlay?.addEventListener("click", () => {
+    if (!media.paused) started();
+  });
+
+  // On touch while controls are faded during playback, the first tap reveals
+  // the bar without pausing; tapping while controls are visible (or with a
+  // mouse / while paused) toggles playback.
+  let revealOnly = false;
+  media.addEventListener("pointerdown", (event) => {
+    revealOnly = event.pointerType === "touch" && !media.paused && !root.classList.contains("is-active");
+  });
+  media.addEventListener("click", () => {
+    if (revealOnly) {
+      revealOnly = false;
+      wake();
+      return;
+    }
+    transport.toggle();
+  });
 
   // Mute
   const mute = root.querySelector("[data-mute]");
@@ -54,7 +81,7 @@ function setup(root) {
   const canFrameFullscreen = Boolean(frame.requestFullscreen);
   if (!canFrameFullscreen && !media.webkitEnterFullscreen) fullscreen?.setAttribute("hidden", "");
   fullscreen?.addEventListener("click", () => {
-    if (document.fullscreenElement) document.exitFullscreen();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else if (canFrameFullscreen) frame.requestFullscreen().catch(() => {});
     else media.webkitEnterFullscreen?.();
   });
@@ -64,11 +91,13 @@ function setup(root) {
     fullscreen?.setAttribute("aria-label", on ? fullscreen.dataset.labelExit : fullscreen.dataset.labelEnter);
   });
 
-  // Keyboard shortcuts while focus is inside the player (not on the seek bar).
+  // Keyboard shortcuts while focus is inside the player (not on the seek bar);
+  // browser and system shortcuts (Ctrl/Cmd/Alt + key) and IME input pass through.
   frame.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     if (event.target.matches("input, textarea")) return;
     const key = event.key.toLowerCase();
-    if (key === "k" || (key === " " && event.target === frame)) {
+    if (key === "k") {
       event.preventDefault();
       transport.toggle();
     } else if (key === "m") {
@@ -78,7 +107,8 @@ function setup(root) {
     }
   });
 
-  // Idle fade of the controls during playback.
+  // Idle fade of the controls during playback; they also fade once focus
+  // leaves the player.
   let timer = 0;
   const wake = () => {
     root.classList.add("is-active");
@@ -87,7 +117,10 @@ function setup(root) {
       if (!frame.matches(":focus-within") && !media.paused) root.classList.remove("is-active");
     }, IDLE_MS);
   };
-  for (const type of ["pointermove", "pointerdown", "focusin"]) frame.addEventListener(type, wake);
-  media.addEventListener("play", wake);
+  for (const type of ["pointermove", "pointerdown", "focusin", "focusout"]) frame.addEventListener(type, wake);
+  media.addEventListener("play", () => {
+    started();
+    wake();
+  });
   media.addEventListener("pause", () => root.classList.add("is-active"));
 }

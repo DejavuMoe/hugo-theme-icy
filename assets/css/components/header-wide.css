@@ -9,8 +9,9 @@
    between glyphs: the link padding and the button padding, less 4px). The
    name keeps 32px of clearance. */
 .header-inner {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   grid-template-areas: "brand nav actions";
+  column-gap: 0;
 }
 
 .site-name {
@@ -88,6 +89,10 @@
       scale: 0 1;
       transform-origin: left center;
       transition: scale var(--duration-base) var(--ease-out);
+    }
+
+    &:dir(rtl)::after {
+      transform-origin: right center;
     }
 
     &:is([aria-current="page"], [aria-current="true"])::after {

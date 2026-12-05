@@ -23,6 +23,7 @@ import http from "node:http";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { createGzip } from "node:zlib";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -52,7 +53,17 @@ const TYPES = {
   ".mov": "video/quicktime",
   ".woff2": "font/woff2",
   ".plb": "application/octet-stream",
+  ".plm": "application/octet-stream",
 };
+
+const COMPRESSIBLE = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", ".txt", ".webmanifest", ".svg"]);
+const FINGERPRINTED = /(?:\.[0-9a-f]{16,}\.[a-z0-9]+|^m-[0-9a-f]{16}\.plm)$/i;
+
+function cacheControl(file) {
+  if (FINGERPRINTED.test(path.basename(file))) return "public, max-age=31536000, immutable";
+  if (COMPRESSIBLE.has(path.extname(file).toLowerCase())) return "no-cache";
+  return "public, max-age=3600";
+}
 
 function parseArgs(argv) {
   const opts = { site: process.cwd(), destination: "", port: 1313, host: "127.0.0.1", drafts: false, build: true, serve: true };
@@ -147,18 +158,23 @@ function serve(opts) {
     let status = 200;
     if (!found) {
       status = 404;
-      found = await resolveFile(root, "/404.html");
+      const firstSeg = (url.split("?")[0].split("/").filter(Boolean)[0] ?? "");
+      if (firstSeg) found = await resolveFile(root, `/${firstSeg}/404.html`);
+      if (!found) found = await resolveFile(root, "/404.html");
       if (!found) {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("404 Not Found");
         return;
       }
     }
     const { file, stat } = found;
+    const ext = path.extname(file).toLowerCase();
+    const compressible = COMPRESSIBLE.has(ext);
     const headers = {
-      "Content-Type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream",
+      "Content-Type": TYPES[ext] || "application/octet-stream",
       "Accept-Ranges": "bytes",
-      "Cache-Control": "no-cache",
+      "Cache-Control": cacheControl(file),
     };
+    if (compressible) headers.Vary = "Accept-Encoding";
     let start = 0;
     let end = stat.size - 1;
     const range = status === 200 && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
@@ -176,6 +192,12 @@ function serve(opts) {
       status = 206;
       headers["Content-Range"] = `bytes ${start}-${end}/${stat.size}`;
     }
+    if (compressible && status === 200 && req.method === "GET" && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "")) {
+      headers["Content-Encoding"] = "gzip";
+      res.writeHead(status, headers);
+      createReadStream(file, { start, end }).pipe(createGzip()).pipe(res);
+      return;
+    }
     headers["Content-Length"] = String(end - start + 1);
     res.writeHead(status, headers);
     if (req.method === "HEAD" || stat.size === 0) {
@@ -183,6 +205,13 @@ function serve(opts) {
       return;
     }
     createReadStream(file, { start, end }).pipe(res);
+  });
+  server.on("error", (error) => {
+    const reason = error.code === "EADDRINUSE"
+      ? `port ${opts.port} is already in use — pass --port N to choose another`
+      : error.code === "EACCES" ? `no permission to bind ${opts.host}:${opts.port}` : error.message;
+    console.error(`Preview server failed: ${reason}`);
+    process.exit(1);
   });
   server.listen(opts.port, opts.host, () => {
     console.log(`Serving ${root}\nOpen http://${opts.host}:${opts.port}/ (Ctrl+C to stop)`);

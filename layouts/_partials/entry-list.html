@@ -15,7 +15,9 @@
       {{- if .Params.protected.enabled }}<span class="entry-flag">{{ T "protectedLabel" }}</span>{{ end -}}
       {{- if .Draft }}<span class="entry-flag">{{ T "draft" }}</span>{{ end -}}
     </span>
+    {{- if not .Date.IsZero }}
     <time class="entry-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format $format }}</time>
+    {{- end }}
   </li>
   {{- end }}
 </ul>

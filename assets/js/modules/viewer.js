@@ -12,24 +12,25 @@
  * clip, and live-photo.js plays it (hover, press and hold, LIVE button).
  */
 import { claim } from "./content-ready.js";
+import { LIVE_PHOTO_STOP as LIVE_STOP } from "./events.js";
+import { isRTL } from "./dom.js";
 
-// Same name as STOP_EVENT in live-photo.js, which this bundle doesn't import.
-const LIVE_STOP = "icy:live-photo-stop";
-
-/** Snapshot of every viewer link in document order, taken when the viewer opens. */
-function collectItems() {
-  return [...document.querySelectorAll("a[data-viewer]")].map((link) => {
-    const figure = link.closest("figure");
-    return {
-      link,
-      href: link.href,
-      alt: link.querySelector("img")?.alt ?? "",
-      caption: figure?.querySelector(":scope > figcaption")?.textContent.trim() ?? "",
-      width: Number(link.dataset.width) || 0,
-      height: Number(link.dataset.height) || 0,
-      video: link.dataset.liveVideo ?? "",
-    };
-  });
+/** Snapshot of visible viewer links in document order, taken when the viewer opens. */
+function collectItems(activeLink) {
+  return [...document.querySelectorAll("a[data-viewer]")]
+    .filter((link) => link === activeLink || link.checkVisibility?.() !== false)
+    .map((link) => {
+      const figure = link.closest("figure");
+      return {
+        link,
+        href: link.href,
+        alt: link.querySelector("img")?.alt ?? "",
+        caption: figure?.querySelector(":scope > figcaption")?.textContent.trim() ?? "",
+        width: Number(link.dataset.width) || 0,
+        height: Number(link.dataset.height) || 0,
+        video: link.dataset.liveVideo ?? "",
+      };
+    });
 }
 
 export function initViewer() {
@@ -41,12 +42,19 @@ export function initViewer() {
   const image = dialog.querySelector(".viewer-image");
   const caption = dialog.querySelector(".viewer-caption");
   const counter = dialog.querySelector(".viewer-counter");
+  const errorBox = dialog.querySelector("[data-viewer-error]");
+  const directLink = dialog.querySelector("[data-viewer-direct]");
   const live = dialog.querySelector("[data-viewer-live]");
   const liveFrame = live?.querySelector(".live-photo-frame");
   const liveStill = live?.querySelector(".live-photo-still img");
   const liveVideo = live?.querySelector(".live-photo-video");
 
   const stopLive = () => live?.dispatchEvent(new CustomEvent(LIVE_STOP));
+
+  // Track pinch-zoom so zoomed images can pan horizontally without triggering swipe navigation.
+  const isZoomed = () => (window.visualViewport?.scale ?? 1) > 1.05;
+  const syncZoom = () => dialog.toggleAttribute("data-zoomed", isZoomed());
+  window.visualViewport?.addEventListener("resize", syncZoom);
 
   // The Live Photo frame is sized in CSS from the still's proportions.
   const setLiveSize = (width, height) => {
@@ -58,6 +66,7 @@ export function initViewer() {
 
   let items = [];
   let index = 0;
+  let showToken = 0;
 
   const preload = (i) => {
     const item = items[(i + items.length) % items.length];
@@ -69,9 +78,12 @@ export function initViewer() {
 
   const show = (i) => {
     index = (i + items.length) % items.length;
+    const token = ++showToken;
     const item = items[index];
     const isLive = Boolean(item.video && live);
     stopLive();
+    delete dialog.dataset.state;
+    if (errorBox) errorBox.hidden = true;
     image.hidden = isLive;
     if (live) live.hidden = !isLive;
     if (isLive) {
@@ -90,8 +102,29 @@ export function initViewer() {
         image.removeAttribute("width");
         image.removeAttribute("height");
       }
+      const sameSrc = image.getAttribute("src") === item.href && image.complete && image.naturalWidth > 0;
+      if (!sameSrc) dialog.dataset.state = "loading";
       image.src = item.href;
       image.alt = item.alt;
+      if (!sameSrc) {
+        const finish = (ok) => {
+          if (token !== showToken) return;
+          if (ok) {
+            delete dialog.dataset.state;
+          } else {
+            dialog.dataset.state = "error";
+            image.hidden = true;
+            if (directLink) directLink.href = item.href;
+            if (errorBox) errorBox.hidden = false;
+          }
+        };
+        if (typeof image.decode === "function") {
+          image.decode().then(() => finish(true), () => finish(image.complete && image.naturalWidth > 0));
+        } else {
+          image.addEventListener("load", () => finish(true), { once: true });
+          image.addEventListener("error", () => finish(false), { once: true });
+        }
+      }
     }
     caption.textContent = item.caption;
     caption.hidden = !item.caption;
@@ -109,8 +142,9 @@ export function initViewer() {
     event.preventDefault();
     // The photo on the page stops; the viewer's copy takes over.
     link.closest("[data-live-photo]")?.dispatchEvent(new CustomEvent(LIVE_STOP));
-    items = collectItems();
+    items = collectItems(link);
     dialog.toggleAttribute("data-single", items.length < 2);
+    syncZoom();
     show(Math.max(0, items.findIndex((item) => item.link === link)));
     dialog.showModal();
   });
@@ -118,10 +152,13 @@ export function initViewer() {
   dialog.querySelector("[data-viewer-prev]")?.addEventListener("click", () => show(index - 1));
   dialog.querySelector("[data-viewer-next]")?.addEventListener("click", () => show(index + 1));
 
+  // In a right-to-left page the sequence runs leftwards.
+  const forward = () => (isRTL(dialog) ? -1 : 1);
+
   dialog.addEventListener("keydown", (event) => {
     const actions = {
-      ArrowLeft: () => show(index - 1),
-      ArrowRight: () => show(index + 1),
+      ArrowLeft: () => show(index - forward()),
+      ArrowRight: () => show(index + forward()),
       Home: () => show(0),
       End: () => show(items.length - 1),
     };
@@ -139,18 +176,19 @@ export function initViewer() {
 
   dialog.addEventListener("close", stopLive);
 
-  // Swipe (touch / pen) to navigate. On a Live Photo, moving the finger
-  // cancels the press and hold, so a swipe never starts the clip.
+  // Swipe (touch / pen) to navigate. Skip while pinch-zoomed so horizontal
+  // drags pan the magnified photo instead of changing slides.
   let startX = null;
   for (const surface of [image, liveFrame].filter(Boolean)) {
     surface.addEventListener("pointerdown", (event) => {
-      if (event.pointerType !== "mouse" && event.isPrimary) startX = event.clientX;
+      syncZoom();
+      if (event.pointerType !== "mouse" && event.isPrimary && !isZoomed()) startX = event.clientX;
     });
     surface.addEventListener("pointerup", (event) => {
       if (startX === null) return;
       const dx = event.clientX - startX;
       startX = null;
-      if (Math.abs(dx) > 48 && items.length > 1) show(index + (dx < 0 ? 1 : -1));
+      if (!isZoomed() && Math.abs(dx) > 48 && items.length > 1) show(index + (dx < 0 ? forward() : -forward()));
     });
     surface.addEventListener("pointercancel", () => { startX = null; });
   }

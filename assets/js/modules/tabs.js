@@ -1,10 +1,11 @@
 /**
  * Tabs (WAI-ARIA tabs pattern, manual activation by click / automatic by
- * arrow keys). Markup comes fully rendered from the build; this only switches
+ * arrow keys, mirrored in right-to-left pages). Markup comes fully rendered from the build; this only switches
  * panels. Panels hidden with hidden="until-found" that find-in-page reveals
  * fire `beforematch`, which selects their tab.
  */
 import { claim } from "./content-ready.js";
+import { isRTL } from "./dom.js";
 
 export function initTabs(scope = document) {
   for (const root of claim(scope, "[data-tabs]", "tabs")) setup(root);
@@ -30,9 +31,12 @@ function setup(root) {
     tab.addEventListener("click", () => select(i));
     tab.addEventListener("keydown", (event) => {
       const last = tabs.length - 1;
+      const after = i === last ? 0 : i + 1;
+      const before = i === 0 ? last : i - 1;
+      const rtl = event.key.startsWith("Arrow") && isRTL(root);
       const next = {
-        ArrowRight: i === last ? 0 : i + 1,
-        ArrowLeft: i === 0 ? last : i - 1,
+        ArrowRight: rtl ? before : after,
+        ArrowLeft: rtl ? after : before,
         Home: 0,
         End: last,
       }[event.key];

@@ -49,36 +49,58 @@ function attr(tag, name) {
 
 async function pageAssets(site) {
   const sizes = new Map();
-  async function gz(url) {
-    if (!sizes.has(url)) {
-      const file = path.join(site, decodeURI(new URL(url, "https://site.invalid/").pathname));
-      sizes.set(url, gzipSync(await fs.readFile(file)).length);
+  async function read(url, base) {
+    let resolved;
+    try {
+      resolved = new URL(url, base);
+    } catch {
+      return null;
     }
-    return sizes.get(url);
+    if (resolved.origin !== "https://site.invalid") return null;
+    const file = path.join(site, decodeURIComponent(resolved.pathname));
+    if (!sizes.has(file)) {
+      const bytes = await fs.readFile(file).catch(() => null);
+      sizes.set(file, bytes ? { raw: bytes.length, gzip: gzipSync(bytes).length } : null);
+    }
+    return sizes.get(file);
+  }
+  async function gz(url, base) {
+    return (await read(url, base))?.gzip ?? 0;
   }
 
   const pages = [];
   for (const file of (await walk(site)).filter((f) => f.endsWith(".html"))) {
     const html = await fs.readFile(file, "utf8");
     const rel = path.relative(site, file).split(path.sep).join("/");
+    const base = `https://site.invalid/${rel}`;
     if (/<meta\s+http-equiv=["']?refresh/i.test(html)) continue; // alias redirects
     let css = 0;
     let js = 0;
     for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
-      if (/\brel=["']?stylesheet/i.test(tag) && attr(tag, "href")?.startsWith("/")) css += await gz(attr(tag, "href"));
+      const href = attr(tag, "href");
+      if (/\brel=["']?stylesheet/i.test(tag) && href) css += await gz(href, base);
     }
     for (const tag of html.match(/<script\b[^>]*>/gi) ?? []) {
       const src = attr(tag, "src");
-      if (src?.startsWith("/")) js += await gz(src);
+      if (src) js += await gz(src, base);
     }
     const vendor = html.match(/<script\b[^>]*\bid=["']?icy-vendor["']?[^>]*>([\s\S]*?)<\/script>/i);
     let lazy = 0;
     if (vendor) {
       for (const list of Object.values(JSON.parse(vendor[1]))) {
-        for (const { src } of list) lazy += await gz(src);
+        for (const { src } of list) lazy += await gz(src, base);
       }
     }
-    pages.push({ rel, css, js, lazy });
+    let inline = 0;
+    for (const style of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) inline += Buffer.byteLength(style[1]);
+    const searchForm = html.match(/<form\b[^>]*\bdata-search\b[^>]*>/i)?.[0];
+    let search = null;
+    if (searchForm) {
+      const content = attr(searchForm, "data-content");
+      const meta = attr(searchForm, "data-meta");
+      search = { content: content ? await read(content, base) : null, meta: meta ? await read(meta, base) : null };
+    }
+    pages.push({ rel, css, js, lazy, inline, search });
   }
   return pages;
 }
@@ -94,14 +116,15 @@ async function media() {
 }
 
 async function main() {
-  const site = process.argv[2];
-  if (!site) {
+  const arg = process.argv[2];
+  if (!arg) {
     console.error("Usage: node tools/ci/budget.mjs <public directory>");
     process.exit(2);
   }
+  const site = path.resolve(arg);
   const errors = [];
 
-  const pages = await pageAssets(path.resolve(site));
+  const pages = await pageAssets(site);
   for (const p of pages) {
     if (p.css > BUDGET.css) errors.push(`${p.rel}: CSS ${kb(p.css)} gzip > ${kb(BUDGET.css)}`);
     if (p.js > BUDGET.js) errors.push(`${p.rel}: JS ${kb(p.js)} gzip > ${kb(BUDGET.js)}`);
@@ -114,6 +137,31 @@ async function main() {
   console.log(`  JS  ${kb(js.js)} / ${kb(BUDGET.js)}  ${js.rel}`);
   const lazy = top("lazy");
   if (lazy.lazy) console.log(`  on demand ${kb(lazy.lazy)}  ${lazy.rel} (not counted)`);
+  const inline = top("inline");
+  if (inline.inline) console.log(`  inline <style> ${kb(inline.inline)}  ${inline.rel}`);
+  const searched = pages.find((p) => p.search);
+  if (searched) {
+    const { content, meta } = searched.search;
+    if (content && meta) {
+      const part = (size) => `${kb(size.gzip)} gzip / ${kb(size.raw)} raw`;
+      console.log(`  search index: content ${part(content)}; meta ${part(meta)}  ${searched.rel}`);
+    }
+  }
+  const allBuilt = await walk(site);
+  const payloads = allBuilt.filter((f) => f.toLowerCase().endsWith(".plb"));
+  if (payloads.length) {
+    const sizes = await Promise.all(payloads.map(async (f) => ({ rel: path.relative(site, f).split(path.sep).join("/"), size: (await fs.stat(f)).size })));
+    const total = sizes.reduce((sum, f) => sum + f.size, 0);
+    const largest = sizes.toSorted((a, b) => b.size - a.size)[0];
+    console.log(`  protected content: ${payloads.length} files, ${kb(total)} total; largest ${kb(largest.size)} (${largest.rel})`);
+  }
+  const mediaBlobs = allBuilt.filter((f) => f.toLowerCase().endsWith(".plm"));
+  if (mediaBlobs.length) {
+    const sizes = await Promise.all(mediaBlobs.map(async (f) => ({ rel: path.relative(site, f).split(path.sep).join("/"), size: (await fs.stat(f)).size })));
+    const total = sizes.reduce((sum, f) => sum + f.size, 0);
+    const largest = sizes.toSorted((a, b) => b.size - a.size)[0];
+    console.log(`  protected media: ${mediaBlobs.length} shared blobs, ${mb(total)} total; largest ${kb(largest.size)} (${largest.rel})`);
+  }
 
   const files = await media();
   const total = files.reduce((sum, f) => sum + f.size, 0);
