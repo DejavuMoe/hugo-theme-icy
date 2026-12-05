@@ -1,15 +1,17 @@
 {{- /*
-  Combine a page's active feature stylesheets or ES modules into ONE bundle
-  (B10), keeping core.css / main.js separate so site-wide chrome stays cached
-  across navigations while page features ship in a single request with shared
-  gzip dictionary and zero duplicated JS helper modules.
+  Combine feature stylesheets or ES modules into one bundle: a fixed group
+  of the registry (name "g-article": the same file on every page, so it stays
+  cached across navigations) or, on a protected page, the features loaded
+  after unlock (prefix "u": one file per feature set). One request, a shared
+  gzip dictionary and no duplicated JS helper modules.
 
   Params (dict):
     kind     "css" | "js"
     features slice of feature names in registry order
-    prefix   output prefix, e.g. "f" (up-front) or "u" (post-unlock)
+    name     output name for a fixed bundle, e.g. "g-article"
+    prefix   else the output prefix of a per-set bundle, e.g. "u" (post-unlock)
 
-  Call with partialCached keyed on kind, prefix, and joined feature names.
+  Call with partialCached keyed on kind, name or prefix, and joined feature names.
   Returns the built (and in production, fingerprinted) resource, or false if
   features is empty.
 */ -}}
@@ -21,6 +23,7 @@
   {{- $prefix := .prefix | default "f" }}
   {{- $key := delimit $features "," }}
   {{- $hash := md5 $key | truncate 8 "" }}
+  {{- $base := .name | default (printf "%s.%s" $prefix $hash) }}
   {{- if eq $kind "css" }}
     {{- $lines := slice "@layer reset, tokens, base, layout, components, utilities;" }}
     {{- range $features }}
@@ -35,7 +38,7 @@
       "minify" (not $dev)
       "sourceMap" (cond $dev "linked" "none")
       "target" (partialCached "func/css-targets.html" "css-targets")
-      "targetPath" (printf "css/%s.%s.css" $prefix $hash)
+      "targetPath" (printf "css/%s.css" $base)
     }}
     {{- with $entry | css.Build $opts }}
       {{- $out = . }}
@@ -56,7 +59,7 @@
       "target" "es2022"
       "minify" (not $dev)
       "sourceMap" (cond $dev "linked" "none")
-      "targetPath" (printf "js/%s.%s.js" $prefix $hash)
+      "targetPath" (printf "js/%s.js" $base)
     }}
     {{- with $entry | js.Build $opts }}
       {{- $out = . }}
