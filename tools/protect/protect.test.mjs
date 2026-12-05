@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { normalizeRoute } from "../../assets/js/modules/protected.js";
 import { BUILD_ID, CONFIG_ID, PAYLOAD_NAME, SOURCE_ID, seal } from "./seal.mjs";
 import { verify } from "./verify.mjs";
@@ -117,6 +119,28 @@ describe("protected post pipeline", () => {
 
       const result = await verify(site);
       assert.deepEqual(result.errors, []);
+    });
+  });
+
+  it("runs as a script from a path with spaces and non-ASCII characters", async () => {
+    await withSite(async (site) => {
+      // A copy of the tools under an awkward path: the run must not turn into a silent no-op.
+      const tools = path.join(site, "my site 站点", "protect");
+      await fs.mkdir(tools, { recursive: true });
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      for (const name of ["seal.mjs", "verify.mjs"]) await fs.copyFile(path.join(here, name), path.join(tools, name));
+      const out = path.join(site, "public");
+      await writePage(out, "posts/secret", { route: "/posts/secret/" });
+
+      const unsealed = spawnSync(process.execPath, [path.join(tools, "verify.mjs"), out], { encoding: "utf8" });
+      assert.equal(unsealed.status, 1, unsealed.stderr);
+      assert.match(unsealed.stderr, /unsealed protected content/);
+
+      const sealing = spawnSync(process.execPath, [path.join(tools, "seal.mjs"), out], { encoding: "utf8" });
+      assert.equal(sealing.status, 0, sealing.stderr);
+      const sealed = spawnSync(process.execPath, [path.join(tools, "verify.mjs"), out], { encoding: "utf8" });
+      assert.equal(sealed.status, 0, sealed.stderr);
+      assert.match(sealed.stdout, /protected output verified/);
     });
   });
 

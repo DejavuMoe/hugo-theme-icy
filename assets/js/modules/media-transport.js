@@ -167,6 +167,8 @@ export function bindTransport({ root, media }) {
     if (owner !== media && !media.paused && !media.muted) media.pause();
   });
 
+  // Autoplay may have begun before this script ran: its "play" event is gone.
+  if (!media.paused) setState("has-started", true);
   renderPlay();
   renderTime();
   return { play, toggle, media };

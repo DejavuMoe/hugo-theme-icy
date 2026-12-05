@@ -8,7 +8,7 @@
   loading ("lazy"|"eager"), class, fetchpriority (optional, e.g. "high" for the cover).
 */ -}}
 {{- $m := .media }}
-{{- $widths := .widths | default (slice 480 960 1600) }}
+{{- $widths := .widths | default (slice 480 800 1200 1600) }}
 {{- $srcset := slice }}
 {{- with $m.resource }}
   {{- if and (eq .ResourceType "image") (in (partialCached "func/raster-types.html" "raster") .MediaType.SubType) }}

@@ -45,7 +45,8 @@
 {{- if ne $cfg.pageSize nil }}
   {{- $pageSize = int $cfg.pageSize }}
   {{- if or (lt $pageSize 1) (gt $pageSize 100) }}
-    {{- errorf "comments: params.comments.ecoku.pageSize must be between 1 and 100, got %v" $cfg.pageSize }}
+    {{- warnf "comments: params.comments.ecoku.pageSize must be between 1 and 100, got %v; using 10" $cfg.pageSize }}
+    {{- $pageSize = 10 }}
   {{- end }}
 {{- end }}
 {{- /* The theme's comment styles, loaded on demand with the loader (not in

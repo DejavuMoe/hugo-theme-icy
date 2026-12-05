@@ -46,7 +46,10 @@
 {{- with .link }}{{ $linkHref = partial "func/resolve-link.html" (dict "page" $page "dest" .) }}{{ end }}
 
 {{- $sizes := .sizes }}
-{{- $widths := slice 480 960 1600 }}
+{{- /* Tiers follow the slots: an article-width image is at most 44rem (704px),
+     so 800 / 1200 / 1600 serve 1x desktops, 3x phones and 2x desktops without
+     overshooting; half-width gallery tiles never need more than 800. */}}
+{{- $widths := slice 480 800 1200 1600 }}
 {{- if and (eq $variant "tile") (not (hasSuffix ($sizes | default "") "44rem")) }}
   {{- $widths = slice 480 800 }}
 {{- end }}

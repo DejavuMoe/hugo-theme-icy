@@ -146,7 +146,9 @@
   }
 }
 
-.video-player.is-playing:not(.is-active) .video-frame:not(:focus-within) {
+/* Keyboard focus inside the player keeps the bar up; a pointer click on a
+   button (focus without :focus-visible) does not. */
+.video-player.is-playing:not(.is-active) .video-frame:not(:has(:focus-visible)) {
   cursor: none;
 
   & .video-controls {

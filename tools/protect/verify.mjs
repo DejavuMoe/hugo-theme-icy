@@ -14,7 +14,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { BUILD_ID, CONFIG_ID, MAGIC, MEDIA_BLOB_RE, PAYLOAD_NAME, SOURCE_ID, posix, walk } from "./seal.mjs";
+import { BUILD_ID, CONFIG_ID, MAGIC, MEDIA_BLOB_RE, PAYLOAD_NAME, SOURCE_ID, isMainModule, posix, walk } from "./seal.mjs";
 
 export async function verify(siteDirectory) {
   const site = path.resolve(siteDirectory);
@@ -89,7 +89,7 @@ export async function verify(siteDirectory) {
 }
 
 const args = process.argv.slice(2);
-const isMain = import.meta.url === `file://${process.argv[1]}` || import.meta.url.endsWith(posix(process.argv[1] ?? ""));
+const isMain = isMainModule(import.meta.url);
 if (isMain && args.length === 1) {
   verify(args[0]).then((report) => {
     console.log(JSON.stringify({ site: report.site, protectedPages: report.protectedPages }, null, 2));

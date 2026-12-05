@@ -6,7 +6,8 @@
  * <audio> deck so advancing to the next track reuses the same user-gestured
  * element (required for continuous playback on iOS WebKit), while each row's
  * native <audio> element stays in the markup for no-JS fallback and lazy
- * duration metadata.
+ * duration metadata. A row left mid-track picks up there when it is chosen
+ * again; one that played to its end starts over.
  */
 import { enhance, formatTime } from "./media-transport.js";
 import { claimMediaFocus, onMediaFocus } from "./media-focus.js";
@@ -49,6 +50,7 @@ function setupPlaylist(list) {
       seek,
       current: root.querySelector("[data-current]"),
       duration: root.querySelector("[data-duration]"),
+      resume: 0, // where the deck was when this row was left
     });
   }
   if (!rows.length) return;
@@ -109,11 +111,19 @@ function setupPlaylist(list) {
     const row = rows[index];
     if (!row?.src) return "NotSupportedError";
     const switching = active !== index;
+    const left = activeRow();
+    if (switching && left) left.resume = deck.ended ? 0 : deck.currentTime;
     selectRow(index);
     row.root.classList.remove("has-error");
     if (switching || forceReload || deck.getAttribute("src") !== row.src) {
       deck.src = row.src;
       if (forceReload) deck.load();
+      const resume = forceReload ? 0 : row.resume;
+      if (resume > 0) {
+        deck.addEventListener("loadedmetadata", () => {
+          if (active === index && resume < deck.duration) deck.currentTime = resume;
+        }, { once: true });
+      }
     }
     try {
       await deck.play();
@@ -197,6 +207,7 @@ function setupPlaylist(list) {
   deck.addEventListener("ended", () => {
     const row = activeRow();
     if (row) {
+      row.resume = 0;
       row.root.classList.add("is-ended");
       renderPlay(row, false);
     }

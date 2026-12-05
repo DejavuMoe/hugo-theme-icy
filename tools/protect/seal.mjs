@@ -19,9 +19,10 @@
  * sealed pages carry no markers and are skipped.
  */
 import { createCipheriv, createHash, pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
-import { promises as fs } from "node:fs";
+import { promises as fs, realpathSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 export const PAYLOAD_NAME = "protected-content.plb";
 export const MAGIC = Buffer.from("PLB2", "ascii");
@@ -101,6 +102,25 @@ function normalizeText(value) {
 function plaintextExcerpt(html) {
   const text = normalizeText(html);
   return text.length >= 120 ? text.slice(0, 120) : null;
+}
+
+/**
+ * Whether the module at metaUrl is the script Node was started with. Paths
+ * are compared as real file paths, so spaces, non-ASCII names, symlinked
+ * checkouts and drive-letter case never turn a run into a silent no-op.
+ */
+export function isMainModule(metaUrl) {
+  if (!process.argv[1]) return false;
+  const real = (file) => {
+    try {
+      return realpathSync.native(file);
+    } catch {
+      return path.resolve(file);
+    }
+  };
+  const a = real(fileURLToPath(metaUrl));
+  const b = real(process.argv[1]);
+  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
 function scriptBlock(html, id) {
@@ -350,7 +370,7 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
   return { site, dryRun, sealed: sealed.map(({ termRoutes, plaintext, ...p }) => p), removedTerms: removed };
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || import.meta.url.endsWith(posix(process.argv[1] ?? ""))) {
+if (isMainModule(import.meta.url)) {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const site = args.find((a) => !a.startsWith("--"));
