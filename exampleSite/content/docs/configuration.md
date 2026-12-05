@@ -202,7 +202,7 @@ Page-level keys. Where a site parameter does the same thing, the page key overri
 | --- | --- |
 | `title` | Page title. |
 | `description` | One sentence for search engines, social cards, search results and RSS. Section and tag pages also show it under the title. Defaults to the summary. |
-| `date`, `lastmod` | Publication date. A `lastmod` on a later day adds "Updated …". |
+| `date`, `lastmod` | Publication date, and last-modified date for SEO, structured data, sitemap and RSS (not shown on the page). |
 | `draft` | Shows a "Draft" label. Drafts are left out of production builds. |
 | `tags` | Shown as `#tag` links under the metadata. |
 | `weight` | Order in sections that are not main sections, like these docs. |
