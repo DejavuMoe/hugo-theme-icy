@@ -279,7 +279,7 @@ Dates use three keys:
 
 | Key | English | Simplified Chinese | Used for |
 | --- | --- | --- | --- |
-| `dateLong` | `:date_long` | `2006年1月2日` | Article metadata, the "Updated" note and the copyright card. |
+| `dateLong` | `:date_long` | `2006年1月2日` | Article metadata and the copyright card. |
 | `dateShort` | `Jan 2` | `01-02` | The home page, year-grouped archives and the changelog. |
 | `dateFull` | `2006-01-02` | `2006-01-02` | Archives that are not grouped by year. |
 
