@@ -44,7 +44,7 @@ An image on a line of its own becomes a figure, with its title as the caption.
 
 If every image renders small and inline instead, add the Markdown settings from [Getting started](/docs/installation/#configure). A `{.class}` line after the image adds a class to the figure.
 
-An image inside a sentence is drawn at text height, which suits stickers and emoji. Hovering or tapping it shows it larger, with its alt text, above the line. [Smoji](https://smoji.zsh.moe/) has ready-made sets to pick from.
+An image inside a sentence is drawn at text height, which suits stickers and emoji. Hovering or tapping it shows it larger above the line. [Smoji](https://smoji.zsh.moe/) has ready-made sets to pick from.
 
 The build passed ![Grinning face](/posts/images-and-galleries/grin.webp) so I went for coffee.
 
