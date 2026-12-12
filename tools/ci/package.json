@@ -12,6 +12,6 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@lhci/cli": "0.16.1",
-    "html-validate": "11.22.1"
+    "html-validate": "11.24.0"
   }
 }
