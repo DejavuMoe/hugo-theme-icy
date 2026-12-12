@@ -20,8 +20,10 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-m);
-  background-color: oklch(18% 0 0);
+  /* The same dark plate as the video player, in either color scheme. */
+  background-color: oklch(12% 0 0);
   color: oklch(100% 0 0);
+  color-scheme: dark;
 
   & iframe {
     position: absolute;
@@ -66,7 +68,7 @@
   border-radius: var(--radius-full);
   /* Frosted glass: reads on light and dark footage alike. */
   background-color: oklch(100% 0 0 / 0.72);
-  color: oklch(22% 0.006 40);
+  color: oklch(22% 0 0);
   box-shadow:
     inset 0 0 0 1px oklch(100% 0 0 / 0.55),
     0 0.5rem 1.5rem oklch(0% 0 0 / 0.18);

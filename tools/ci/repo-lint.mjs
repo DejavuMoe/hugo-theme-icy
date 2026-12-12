@@ -538,6 +538,113 @@ export async function checkCssHoverGuard(root) {
   return errors;
 }
 
+/** The dark scheme's page ground, Eigengrau: the one color no accent changes. */
+export const DARK_GROUND = "#16161d";
+
+const TOKENS_CSS = "assets/css/base/tokens.css";
+
+function oklchToRgb(L, C, H) {
+  const a = C * Math.cos((H * Math.PI) / 180);
+  const b = C * Math.sin((H * Math.PI) / 180);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const k = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * k,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * k,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * k,
+  ].map((v) => Math.min(1, Math.max(0, v)));
+}
+
+function rgbToOklch([r, g, b]) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const k = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * k;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * k;
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * k, Math.hypot(A, B), (Math.atan2(B, A) * 180) / Math.PI];
+}
+
+const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const toGamma = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+const toHex = (linear) => `#${linear.map((v) => Math.round(toGamma(v) * 255).toString(16).padStart(2, "0")).join("")}`;
+
+/** A #rrggbb or oklch(L C H) literal as linear sRGB, or null for anything else. */
+function parseColor(value) {
+  const hex = value.match(/^#([0-9a-f]{6})$/i);
+  if (hex) return [0, 2, 4].map((i) => toLinear(Number.parseInt(hex[1].slice(i, i + 2), 16) / 255));
+  const oklch = value.match(/^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/i);
+  if (oklch) return oklchToRgb(Number(oklch[1]) / (oklch[2] ? 100 : 1), Number(oklch[3]), Number(oklch[4]));
+  return null;
+}
+
+function contrastRatio(a, b) {
+  const [hi, lo] = [a, b].map(([r, g, bl]) => 0.2126 * r + 0.7152 * g + 0.0722 * bl).sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * The dark palette's promises (tokens.css header), checked with arithmetic:
+ * the ground is Eigengrau; the literal fallbacks for the ink and the accent
+ * are what the formulas give for the default accent; and each of them reads
+ * at WCAG AA (4.5:1) on the ground, on cards and on floating panels.
+ */
+export function lintDarkPalette(source) {
+  const errors = [];
+  const fail = (message) => errors.push(`${TOKENS_CSS}: ${message}`);
+  // Comments may quote a declaration; only the live ones count.
+  const tokens = source.replace(/\/\*[\s\S]*?\*\//g, "");
+  const split = tokens.search(/@supports\s+not\s*\(/);
+  const main = split < 0 ? tokens : tokens.slice(0, split);
+  const fallback = split < 0 ? "" : tokens.slice(split);
+  const decl = (text, name) => text.match(new RegExp(`${name}\\s*:\\s*([^;]+);`))?.[1].trim().toLowerCase();
+
+  const grounds = [...tokens.matchAll(/--night-950\s*:\s*([^;]+);/g)].map((m) => m[1].trim().toLowerCase());
+  if (!grounds.length) fail("missing --night-950 dark background token.");
+  for (const value of grounds) {
+    if (value !== DARK_GROUND) fail(`--night-950 (${value}) must be Eigengrau, ${DARK_GROUND}: softer than black, the same for every accent.`);
+  }
+
+  const surfaces = [];
+  for (const name of ["--night-950", "--night-900", "--night-850"]) {
+    const value = decl(main, name);
+    const color = value && parseColor(value);
+    if (color) surfaces.push({ name, color });
+    else if (name !== "--night-950") fail(`${name} must be a #rrggbb or oklch(L C H) literal (a step of the Eigengrau ground), got ${value ?? "nothing"}.`);
+  }
+
+  const accent = parseColor(decl(main, "--accent") ?? "");
+  if (!accent) fail("--accent must be a #rrggbb or oklch(L C H) literal: the dark palette is checked for the default accent.");
+  const [accentL, accentC, accentH] = accent ? rgbToOklch(accent) : [];
+  for (const name of ["--night-50", "--night-200", "--night-400", "--night-500", "--accent-dark"]) {
+    const literal = decl(fallback, name);
+    const color = literal && parseColor(literal);
+    if (!color) {
+      fail(`the @supports-not fallback block must give ${name} as #rrggbb, got ${literal ?? "nothing"}.`);
+      continue;
+    }
+    // The formula's value for the default accent. A formula not read here is
+    // an error: the contrast below would be that of a stale literal.
+    const formula = decl(main, name) ?? "";
+    const ink = formula.match(/^oklch\(from var\(--accent\) ([\d.]+) ([\d.]+) h\)$/);
+    const lift = formula.match(/^oklch\(from var\(--accent\) clamp\(([\d.]+), l \+ ([\d.]+), ([\d.]+)\) calc\(c \* ([\d.]+)\) h\)$/);
+    let derived = parseColor(formula);
+    if (accent && ink) derived = oklchToRgb(Number(ink[1]), Number(ink[2]), accentH);
+    if (accent && lift) derived = oklchToRgb(Math.min(Number(lift[3]), Math.max(Number(lift[1]), accentL + Number(lift[2]))), accentC * Number(lift[4]), accentH);
+    if (accent && !derived) {
+      fail(`${name}: this check cannot read ${formula || "a missing formula"}; write it as oklch(from var(--accent) L C h) or as the clamp() lift of --accent-dark, or teach lintDarkPalette the new shape.`);
+    }
+    if (derived && toHex(derived) !== literal) {
+      fail(`the fallback ${name} is ${literal}, but its formula gives ${toHex(derived)} for the default accent; update the fallback block.`);
+    }
+    for (const surface of surfaces) {
+      const ratio = contrastRatio(color, surface.color);
+      if (ratio < 4.5) fail(`${name} (${literal}) has a contrast of ${ratio.toFixed(2)} on ${surface.name}; text needs 4.5 (WCAG AA) on the ground, on cards and on floating panels.`);
+    }
+  }
+  return errors;
+}
+
 export async function checkThemeHardcodingAndTokens(root) {
   const errors = [];
   for (const dir of ["layouts", "assets", "archetypes", "i18n"]) {
@@ -558,17 +665,20 @@ export async function checkThemeHardcodingAndTokens(root) {
       errors.push("hugo.toml: theme defaults must not hard-code demo site URLs.");
     }
   }
-  const tokensPath = path.join(root, "assets/css/base/tokens.css");
+  const tokensPath = path.join(root, TOKENS_CSS);
   if (existsSync(tokensPath)) {
-    const tokens = await fs.readFile(tokensPath, "utf8");
-    const nightMatch = tokens.match(/--night-950\s*:\s*([^;]+);/);
-    if (!nightMatch) {
-      errors.push("assets/css/base/tokens.css: missing --night-950 dark background token.");
-    } else {
-      const val = nightMatch[1].trim().toLowerCase();
-      if (/^(?:#0{3,8}|rgb\(0[\s,]+0[\s,]+0|oklch\(0+%?\s)/.test(val)) {
-        errors.push(`assets/css/base/tokens.css: --night-950 (${val}) must be a soft warm grey, never black.`);
-      }
+    errors.push(...lintDarkPalette(await fs.readFile(tokensPath, "utf8")));
+  }
+  // The browser's toolbar color defaults to the page ground: one value, three places.
+  for (const [rel, pattern, what] of [
+    ["layouts/_partials/func/brand.html", /\$colors\.dark \| default "([^"]+)"/, "the default of params.brand.themeColor.dark"],
+    ["hugo.toml", /\[params\.brand\.themeColor\][^[]*?^[ \t]*dark\s*=\s*["']([^"'\n]+)["']/m, "params.brand.themeColor.dark"],
+  ]) {
+    const file = path.join(root, rel);
+    if (!existsSync(file)) continue;
+    const value = (await fs.readFile(file, "utf8")).match(pattern)?.[1].toLowerCase();
+    if (value !== DARK_GROUND) {
+      errors.push(`${rel}: ${what} (${value ?? "not found"}) must be the dark ground ${DARK_GROUND}, --night-950 in ${TOKENS_CSS}.`);
     }
   }
   return errors;

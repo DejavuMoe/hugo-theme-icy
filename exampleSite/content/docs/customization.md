@@ -28,6 +28,8 @@ Pick a color dark enough for link text on white. The default has a contrast rati
 
 The site follows the reader's system. The toggle in the header lets readers pick the other scheme, and Icy remembers their choice. Without JavaScript, the toggle is hidden.
 
+The dark scheme's ground is Eigengrau, `#16161d`, the dark grey the eye sees with no light at all. It is softer than black, and it stays the same whatever the accent.
+
 | Parameter | Default | Description |
 | --- | --- | --- |
 | `colorScheme.toggle` | `true` | Show the toggle. `false` leaves the scheme to the system. |
@@ -119,7 +121,7 @@ A much wider font needs more room in the header. After changing fonts, check the
 | `brand.iconSVG` | none | An SVG favicon, in `assets/` or `static/`. |
 | `brand.wordmark` | none | An SVG in `assets/` shown instead of the site title in the header. |
 | `brand.themeColor.light` | `'#ffffff'` | Color of the browser's interface, such as the address bar on phones, in the light scheme. |
-| `brand.themeColor.dark` | `'#241f1e'` | The same in the dark scheme. |
+| `brand.themeColor.dark` | `'#16161d'` | The same in the dark scheme. |
 
 {{< code-toggle file="hugo" >}}
 [params.brand]
@@ -127,7 +129,7 @@ A much wider font needs more room in the header. After changing fonts, check the
   wordmark = 'brand/wordmark.svg'     # assets/brand/wordmark.svg
   [params.brand.themeColor]
     light = '#ffffff'
-    dark = '#241f1e'
+    dark = '#16161d'
 {{< /code-toggle >}}
 
 From `icon`, Icy generates the favicon, the Apple touch icon and the web app icons. The 512px version is also the RSS image and the publisher logo in structured data.

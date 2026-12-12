@@ -14,14 +14,20 @@
  * Relative color syntax does the derivation; browsers without it get the
  * literal fallback at the end of this file.
  *
+ * One color is fixed: the dark ground is Eigengrau, #16161d, the dark grey
+ * the eye reports in total darkness. The dark scheme's cards and rules are
+ * lighter steps of it, the same for every accent; its ink still takes the
+ * accent's hue.
+ *
  * Tier 1 derived palette -> tier 2 semantic -> tier 3 UI. Components use tiers 2–3.
  * Every color is one light-dark() line; the scheme comes from `color-scheme`.
  * Sizes are rem-based so OS text scaling and zoom work; never set a root font-size.
  *
- * Contrast on --color-bg (light / dark), default accent: heading 17.2 / 13.2,
- * text 11.8 / 9.9, muted 6.0 / 6.5, faint 5.1 / 5.2, accent 5.0 / 6.3. Every
- * text color meets WCAG AA (4.5:1), on --color-surface too. The dark ground
- * is a soft warm grey (L 0.245), not black.
+ * Contrast on --color-bg (light / dark), default accent: heading 17.5 / 13.7,
+ * text 12.2 / 10.6, muted 6.0 / 7.2, faint 5.1 / 6.0, accent 5.0 / 7.2. Every
+ * text color meets WCAG AA (4.5:1), on --color-surface and --color-raised
+ * too (dark, on raised: 11.2, 8.6, 5.9, 4.9, 5.9); tools/ci/repo-lint.mjs
+ * checks the dark numbers.
  */
 
 :root {
@@ -41,15 +47,21 @@
   --gray-700: oklch(from var(--accent) 0.33 0.006 h);
   --gray-900: oklch(from var(--accent) 0.215 0.006 h);
 
-  /* Night: a soft, warm dark grey for reading at night — not black. The
-     ground sits at L 0.245, cards a step lighter; text stops short of white. */
-  --night-950: oklch(from var(--accent) 0.245 0.008 h);
-  --night-900: oklch(from var(--accent) 0.285 0.008 h);
-  --night-800: oklch(from var(--accent) 0.345 0.008 h);
-  --night-500: oklch(from var(--accent) 0.66 0.007 h);
-  --night-400: oklch(from var(--accent) 0.72 0.006 h);
-  --night-200: oklch(from var(--accent) 0.84 0.005 h);
-  --night-50: oklch(from var(--accent) 0.93 0.004 h);
+  /* Night. The ground is Eigengrau, oklch(0.2035 0.0139 285.1): softer than
+     black, and the same for every accent. Cards (900), floating panels (850)
+     and rules (800) are lighter steps at its hue and chroma: a black shadow
+     can darken this ground by 1.17:1 at most, so lightness carries elevation. */
+  --night-950: #16161d;
+  --night-900: oklch(0.25 0.014 285.1);
+  --night-850: oklch(0.28 0.014 285.1);
+  --night-800: oklch(0.33 0.014 285.1);
+  /* Ink takes the accent's hue, as the light greys do: warm paper tones on
+     the cool ground with the default accent. Text stops short of white, a
+     step dimmer than it would be on a lighter ground, so it does not glare. */
+  --night-500: oklch(from var(--accent) 0.67 0.006 h);
+  --night-400: oklch(from var(--accent) 0.72 0.007 h);
+  --night-200: oklch(from var(--accent) 0.83 0.008 h);
+  --night-50: oklch(from var(--accent) 0.91 0.008 h);
 
   /* Alert hues (only inside callouts) */
   --hue-note: 252;
@@ -66,15 +78,19 @@
   --color-text-faint: light-dark(var(--gray-400), var(--night-500));
   --color-rule: light-dark(var(--gray-100), var(--night-800));
   --color-surface: light-dark(var(--gray-50), var(--night-900));
-  --color-raised: light-dark(var(--paper), var(--night-900));
+  --color-raised: light-dark(var(--paper), var(--night-850));
   --color-accent: light-dark(var(--accent), var(--accent-dark));
   /* Slightly deeper light accent for text on tinted/surface chips (>= 4.5:1 AA). */
   --color-accent-ink: light-dark(oklch(from var(--accent) calc(l - 0.05) c h), var(--accent-dark));
-  --color-accent-soft: color-mix(in oklch, var(--color-accent) 9%, transparent);
+  /* A little more accent at night: the cool ground greys a warm tint. */
+  --color-accent-soft: light-dark(color-mix(in oklch, var(--color-accent) 9%, transparent), color-mix(in oklch, var(--color-accent) 11%, transparent));
   --color-accent-line: color-mix(in oklch, var(--color-accent) 35%, transparent);
   --color-on-accent: light-dark(var(--paper), var(--night-950));
-  --color-scrollbar: color-mix(in oklch, var(--color-text-faint) 55%, transparent);
+  --color-scrollbar: light-dark(color-mix(in oklch, var(--color-text-faint) 55%, transparent), color-mix(in oklch, var(--color-text-faint) 70%, transparent));
   --color-mark: color-mix(in oklch, var(--color-accent) 16%, transparent);
+  /* Night: a deep accent, not a veil of the light one, which the cool ground
+     would turn plum; muted text stays readable when selected. */
+  --color-selection: light-dark(color-mix(in oklch, var(--color-accent) 22%, transparent), oklch(from var(--accent-dark) 0.5 c h / 0.35));
   --color-focus: var(--color-accent);
   --color-danger: light-dark(oklch(52% 0.17 27), oklch(72% 0.13 27));
 
@@ -198,11 +214,13 @@
 }
 
 /* Browsers without relative color syntax: literal palette for the default
-   accent (a custom accent still applies; only the derived tints are fixed). */
+   accent (a custom accent still applies; only the derived tints are fixed).
+   The Eigengrau steps (--night-950 to -800) are literals already. */
 @supports not (color: oklch(from red l c h)) {
   :root {
-    --accent-dark: #e48a6b;
-    --color-accent-ink: light-dark(#9f4328, #e48a6b);
+    --accent-dark: #e68d73;
+    --color-accent-ink: light-dark(#9f4328, var(--accent-dark));
+    --color-selection: light-dark(color-mix(in oklch, var(--color-accent) 22%, transparent), color-mix(in oklch, var(--color-accent) 16%, transparent));
     --paper: #fff;
     --gray-50: #f6f5f4;
     --gray-100: #ebe9e8;
@@ -210,13 +228,10 @@
     --gray-500: #666261;
     --gray-700: #3a3736;
     --gray-900: #1d1b1a;
-    --night-950: #241f1e;
-    --night-900: #2e2927;
-    --night-800: #3d3836;
-    --night-500: #96918f;
-    --night-400: #a8a3a2;
-    --night-200: #cec9c8;
-    --night-50: #eae7e6;
+    --night-500: #999493;
+    --night-400: #a9a3a1;
+    --night-200: #ccc6c4;
+    --night-50: #e6dfdd;
   }
 }
 

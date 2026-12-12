@@ -136,7 +136,7 @@
   }
 
   &::backdrop {
-    background-color: light-dark(oklch(20% 0 0 / 0.06), oklch(0% 0 0 / 0.3));
+    background-color: light-dark(oklch(20% 0 0 / 0.06), oklch(0% 0 0 / 0.5));
   }
 }
 

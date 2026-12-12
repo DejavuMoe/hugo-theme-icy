@@ -7,7 +7,9 @@
 
   padding: 1em 1.25em;
   border-radius: var(--radius-l);
-  background-color: color-mix(in oklch, var(--alert-color) 8%, transparent);
+  /* Night: an opaque tint at the alert's own hue. A veil would take the cool
+     ground's hue, and a warm alert would turn grey. */
+  background-color: light-dark(color-mix(in oklch, var(--alert-color) 8%, transparent), oklch(27% 0.03 var(--alert-hue)));
 
   & > * + * {
     margin-block-start: 0.5em;

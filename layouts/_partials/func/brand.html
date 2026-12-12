@@ -4,7 +4,7 @@
     params.brand.icon        square PNG/JPG in assets/ (≥ 512px) -> favicon, Apple
                              touch icon and web-app icons are generated from it
     params.brand.iconSVG     optional SVG favicon (assets/ or static/ path)
-    params.brand.themeColor  { light = "#ffffff", dark = "#241f1e" } browser chrome
+    params.brand.themeColor  { light = "#ffffff", dark = "#16161d" } browser chrome
                              colors; defaults match the theme's page ground
 
   Returns dict: favicon, appleTouch, icon192, icon512 (resources or nil),
@@ -12,7 +12,7 @@
 */ -}}
 {{- $brand := site.Params.brand | default dict }}
 {{- $colors := $brand.themeColor | default dict }}
-{{- $out := dict "light" ($colors.light | default "#ffffff") "dark" ($colors.dark | default "#241f1e") "svg" "" }}
+{{- $out := dict "light" ($colors.light | default "#ffffff") "dark" ($colors.dark | default "#16161d") "svg" "" }}
 {{- range $k, $v := dict "light" $out.light "dark" $out.dark }}
   {{- if not (findRE `^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$` $v 1) }}
     {{- errorf "params.brand.themeColor.%s must be #rgb or #rrggbb, got %q" $k $v }}

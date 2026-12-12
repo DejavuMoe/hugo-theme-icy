@@ -18,6 +18,7 @@
   inset-inline-start: var(--space-2);
   z-index: 100;
   padding: var(--space-2) var(--space-4);
+  border: var(--rule);
   border-radius: var(--radius-m);
   background-color: var(--color-raised);
   box-shadow: var(--shadow-float);

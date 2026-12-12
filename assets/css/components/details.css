@@ -12,7 +12,7 @@
 
   &:hover,
   &[open] {
-    border-color: color-mix(in oklch, var(--color-text-faint) 45%, var(--color-rule));
+    border-color: color-mix(in oklab, var(--color-text-faint) 45%, var(--color-rule));
   }
 }
 

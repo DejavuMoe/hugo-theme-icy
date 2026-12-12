@@ -99,7 +99,7 @@ body {
 }
 
 ::selection {
-  background-color: color-mix(in oklch, var(--color-accent) 22%, transparent);
+  background-color: var(--color-selection);
 }
 
 @media (forced-colors: active) {
