@@ -27,11 +27,11 @@ func main() {
 }
 ```
 
-所有配色都来自这一个设置：
+设置强调色：
 
 ```toml {title="hugo.toml" linenos=true hl_lines=[3]}
 [params.style]
-  # 整个主题的配色都从这一个颜色推算
+  # 链接、当前页面和强调都用这一个颜色
   accent = '#b75133'
 ```
 
@@ -55,7 +55,7 @@ export function greet(root = document) {
 
 ```css
 .prose mark {
-  background: light-dark(oklch(90% 0.13 95 / 0.78), oklch(62% 0.11 85 / 0.42));
+  background: light-dark(oklch(90% 0.13 95 / 0.78), oklch(62% 0.11 85 / 0.3));
 }
 ```
 

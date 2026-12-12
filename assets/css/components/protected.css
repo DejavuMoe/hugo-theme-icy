@@ -46,7 +46,7 @@
   }
 
   &:hover {
-    border-color: color-mix(in oklch, var(--color-text-faint) 55%, var(--color-rule));
+    border-color: color-mix(in oklab, var(--color-text-faint) 55%, var(--color-rule));
   }
 
   &:focus-visible {

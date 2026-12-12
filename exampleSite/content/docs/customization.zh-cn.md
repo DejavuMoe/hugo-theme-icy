@@ -28,6 +28,8 @@ images = ['covers/customization.webp']
 
 网站跟随读者的系统设置。读者可以用页头的切换按钮选另一种配色，Icy 会记住这个选择。没有 JavaScript 时，按钮会隐藏。
 
+深色配色的底色是本征灰 `#16161d`，也就是人眼在完全无光时看到的那种深灰。它比纯黑柔和，不随强调色变化。
+
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
 | `colorScheme.toggle` | `true` | 显示切换按钮。设为 `false` 则完全跟随系统。 |
@@ -119,7 +121,7 @@ Icy 默认不加载任何字体，而是按页面语言使用系统字体：
 | `brand.iconSVG` | 无 | SVG 格式的 favicon，位于 `assets/` 或 `static/`。 |
 | `brand.wordmark` | 无 | `assets/` 中的 SVG，代替站点标题显示在页头。 |
 | `brand.themeColor.light` | `'#ffffff'` | 浅色配色下浏览器界面的颜色，比如手机上的地址栏。 |
-| `brand.themeColor.dark` | `'#241f1e'` | 深色配色下的同一颜色。 |
+| `brand.themeColor.dark` | `'#16161d'` | 深色配色下的同一颜色。 |
 
 {{< code-toggle file="hugo" >}}
 [params.brand]
@@ -127,7 +129,7 @@ Icy 默认不加载任何字体，而是按页面语言使用系统字体：
   wordmark = 'brand/wordmark.svg'     # assets/brand/wordmark.svg
   [params.brand.themeColor]
     light = '#ffffff'
-    dark = '#241f1e'
+    dark = '#16161d'
 {{< /code-toggle >}}
 
 Icy 由 `icon` 生成 favicon、Apple touch icon 和 Web 应用图标。512px 的版本同时用作 RSS 图片和结构化数据中的发布者标志。

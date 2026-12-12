@@ -72,12 +72,19 @@
     overflow-wrap: anywhere;
   }
 
+  /* Night, on a tinted ground (an alert, a table head): the chip is a veil of
+     the text color, where the code surface would vanish. Day keeps the code
+     surface, and so does the WeChat export, laid out in the light scheme. */
+  & :is(.alert, thead) :not(pre) > code {
+    background-color: light-dark(var(--ui-code-bg), color-mix(in oklch, var(--color-text) 8%, transparent));
+  }
+
   /* Highlighter pen, in CSS only: a stroke sitting low on the line with
      tapered, slightly slanted ends, a lighter second pass for the uneven ink
      of a real marker, organic corners, and a fresh stroke on every line. */
   & mark {
-    --marker: light-dark(oklch(90% 0.13 95 / 0.78), oklch(62% 0.11 85 / 0.42));
-    --marker-light: light-dark(oklch(93% 0.1 95 / 0.55), oklch(66% 0.09 85 / 0.25));
+    --marker: light-dark(oklch(90% 0.13 95 / 0.78), oklch(62% 0.11 85 / 0.3));
+    --marker-light: light-dark(oklch(93% 0.1 95 / 0.55), oklch(66% 0.09 85 / 0.1));
 
     margin-inline: -0.12em;
     padding: 0 0.22em;

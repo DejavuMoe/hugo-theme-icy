@@ -5,15 +5,17 @@
  */
 
 .highlight {
-  /* Low-chroma ink tones: highlighting separates tokens without shouting. */
+  /* Low-chroma ink tones: highlighting separates tokens without shouting.
+     At night they sit just under the code text (9.5:1 on the surface), at
+     6.5 to 8.2:1; attributes lean green there to stand apart from numbers. */
   --syntax-comment: light-dark(oklch(50% 0.005 260), oklch(72% 0.005 260));
-  --syntax-keyword: light-dark(oklch(45% 0.11 300), oklch(78% 0.08 300));
-  --syntax-string: light-dark(oklch(47% 0.09 150), oklch(78% 0.08 150));
-  --syntax-number: light-dark(oklch(52% 0.1 55), oklch(80% 0.08 65));
-  --syntax-function: light-dark(oklch(47% 0.1 252), oklch(78% 0.08 248));
-  --syntax-type: light-dark(oklch(48% 0.07 200), oklch(80% 0.06 200));
-  --syntax-tag: light-dark(oklch(50% 0.11 25), oklch(77% 0.08 25));
-  --syntax-attr: light-dark(oklch(50% 0.09 80), oklch(80% 0.08 85));
+  --syntax-keyword: light-dark(oklch(45% 0.11 300), oklch(76% 0.08 300));
+  --syntax-string: light-dark(oklch(47% 0.09 150), oklch(76% 0.08 150));
+  --syntax-number: light-dark(oklch(52% 0.1 55), oklch(78% 0.08 65));
+  --syntax-function: light-dark(oklch(47% 0.1 252), oklch(76% 0.08 248));
+  --syntax-type: light-dark(oklch(48% 0.07 200), oklch(78% 0.06 200));
+  --syntax-tag: light-dark(oklch(50% 0.11 25), oklch(75% 0.08 25));
+  --syntax-attr: light-dark(oklch(50% 0.09 80), oklch(78% 0.08 105));
 
   position: relative;
   border: var(--rule);
@@ -64,7 +66,7 @@
   & :is(.na, .nd) { color: var(--syntax-attr); }
   & :is(.nv, .vc, .vg, .vi) { color: var(--syntax-number); }
   & .gd { color: var(--color-danger); }
-  & .gi { color: light-dark(oklch(50% 0.11 var(--hue-tip)), oklch(78% 0.09 var(--hue-tip))); }
+  & .gi { color: light-dark(oklch(50% 0.11 var(--hue-tip)), oklch(76% 0.09 var(--hue-tip))); }
   & .gh, & .gu { color: var(--syntax-function); font-weight: 600; }
   & .err { color: var(--color-danger); }
 }

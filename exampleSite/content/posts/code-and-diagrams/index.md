@@ -27,11 +27,11 @@ func main() {
 }
 ```
 
-The one setting the colors come from:
+Setting the accent color:
 
 ```toml {title="hugo.toml" linenos=true hl_lines=[3]}
 [params.style]
-  # The one color the whole theme derives from
+  # One color for links, the current page and emphasis
   accent = '#b75133'
 ```
 
@@ -55,7 +55,7 @@ export function greet(root = document) {
 
 ```css
 .prose mark {
-  background: light-dark(oklch(90% 0.13 95 / 0.78), oklch(62% 0.11 85 / 0.42));
+  background: light-dark(oklch(90% 0.13 95 / 0.78), oklch(62% 0.11 85 / 0.3));
 }
 ```
 

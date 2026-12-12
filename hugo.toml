@@ -58,7 +58,8 @@
 
   # One accent color drives the palette: links, current state, emphasis.
   # The dark-scheme accent and the tinted greys are derived from it; set
-  # accentDark only to override the derived dark accent. A value is a CSS
+  # accentDark only to override the derived dark accent. (The dark scheme's
+  # ground is always Eigengrau, #16161d.) A value is a CSS
   # color: #rgb, #rgba, #rrggbb, #rrggbbaa, or rgb() hsl() hwb() lab() lch()
   # oklab() oklch() with numbers; anything else (#12345, rgb(nope), a color
   # name) is ignored with a warning and the default stays.
@@ -92,7 +93,7 @@
     iconSVG = ""
     [params.brand.themeColor]
       light = "#ffffff"
-      dark = "#241f1e"
+      dark = "#16161d"
 
   # JSON-LD publisher. sameAs defaults to the http(s) links in params.social.
   [params.schema]
