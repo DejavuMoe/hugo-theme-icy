@@ -11,6 +11,8 @@
  * instead of being pinned invisibly. The scheme is written to
  * <html data-color-scheme> (and the meta, for the browser UI); CSS sets
  * color-scheme from the attribute, so colors update through light-dark().
+ * The two theme-color metas (one per scheme) follow: the chosen scheme's
+ * matches always, the other never; with no override each matches the system.
  *
  * The switch is animated. Where same-document view transitions exist, the
  * new scheme spreads from the toggle's corner as a growing circle over the
@@ -46,6 +48,7 @@ function writeStored(value) {
 
 export function initColorScheme() {
   const meta = document.querySelector('meta[name="color-scheme"]');
+  const tints = [...document.querySelectorAll('meta[name="theme-color"][data-scheme]')];
   const button = document.querySelector("[data-theme-toggle]");
   // The menu panel's three-way choice (light / dark / follow the system).
   const choices = [...document.querySelectorAll("[data-scheme-set]")];
@@ -61,6 +64,10 @@ export function initColorScheme() {
     meta.content = value ?? SYSTEM;
     if (value) document.documentElement.dataset.colorScheme = value;
     else delete document.documentElement.dataset.colorScheme;
+    for (const tint of tints) {
+      const scheme = tint.dataset.scheme;
+      tint.setAttribute("media", value ? (scheme === value ? "all" : "not all") : `(prefers-color-scheme: ${scheme})`);
+    }
   };
 
   // Rendered scheme = the active override or the system preference.
