@@ -10,8 +10,8 @@
     "lighthouse": "lhci autorun --config=lighthouserc.json; status=$?; node lighthouse-summary.mjs; exit $status"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@lhci/cli": "0.17.0",
-    "html-validate": "11.27.0"
+    "html-validate": "11.29.0"
   }
 }
