@@ -1,10 +1,14 @@
 /*
  * Image viewer (native <dialog>, top layer). Always dark so photos read true
- * in either color scheme.
+ * in either color scheme. The ground is the dialog itself, not ::backdrop, so
+ * it can fade while the photo travels (viewer-motion.js); --viewer-dim thins
+ * it during a drag. A closing dialog leaves the top layer at once in browsers
+ * without `overlay`: its z-index keeps it above the page until it is gone.
  */
 
 .viewer {
   position: fixed;
+  z-index: 100;
   inset: 0;
   inline-size: 100%;
   block-size: 100%;
@@ -14,7 +18,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: transparent;
+  background-color: oklch(12% 0 0 / calc(0.94 * var(--viewer-dim, 1)));
   color: oklch(96% 0 0);
   color-scheme: dark;
 
@@ -22,8 +26,12 @@
     display: grid;
   }
 
+  &:not([open]) {
+    pointer-events: none;
+  }
+
   &::backdrop {
-    background-color: oklch(12% 0 0 / 0.94);
+    background: none;
   }
 }
 
@@ -48,13 +56,22 @@ html:has(.viewer[open]) {
   max-block-size: 100%;
   object-fit: contain;
   border-radius: var(--radius-s);
-  touch-action: pan-y pinch-zoom;
+  touch-action: pinch-zoom;
   user-select: none;
   transition: opacity var(--duration-quick) var(--ease-out);
 
   .viewer[data-state="loading"] & {
     opacity: 0.35;
   }
+}
+
+/* The photo that passes by as another takes its place. */
+.viewer-ghost {
+  position: fixed;
+  max-inline-size: none;
+  border-radius: var(--radius-s);
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .viewer[data-zoomed] :is(.viewer-image, .viewer-live .live-photo-frame) {
@@ -89,7 +106,7 @@ html:has(.viewer[open]) {
   inline-size: min(100cqi, 100cqb * var(--ratio, 1.5), var(--natural-width, 100cqi));
   aspect-ratio: var(--ratio, 1.5);
   border-radius: var(--radius-s);
-  touch-action: pan-y pinch-zoom;
+  touch-action: pinch-zoom;
 }
 
 .viewer-live .live-photo-still,
@@ -181,22 +198,38 @@ html:has(.viewer[open]) {
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .viewer,
-  .viewer::backdrop {
-    transition:
-      opacity var(--duration-base) var(--ease-out),
-      display var(--duration-base) allow-discrete,
-      overlay var(--duration-base) allow-discrete;
-    transition-behavior: allow-discrete;
-    opacity: 0;
+/* --viewer-time is set by viewer-motion.js: shorter from the keyboard. */
+.viewer {
+  transition-duration: var(--viewer-time, var(--duration-page));
+  transition-property: background-color, display, overlay;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+
+  &:not([open]) {
+    background-color: transparent;
   }
 
-  .viewer[open],
-  .viewer[open]::backdrop {
-    opacity: 1;
+  &[data-dragging] {
+    transition: none;
+  }
+
+  @starting-style {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer {
+    transition-duration: 150ms;
+    transition-property: opacity, display, overlay;
+
+    &:not([open]) {
+      background-color: oklch(12% 0 0 / 0.94);
+      opacity: 0;
+    }
 
     @starting-style {
+      background-color: oklch(12% 0 0 / 0.94);
       opacity: 0;
     }
   }

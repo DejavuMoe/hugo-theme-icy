@@ -15,9 +15,11 @@
  * is part of a new term) filters the previous matches instead of the whole
  * index. Highlights map normalised matches back to the original text, so
  * full-width letters, ligatures and compatibility characters are marked
- * exactly. Results are built with DOM APIs only (no HTML strings).
+ * exactly. Results are built with DOM APIs only (no HTML strings); an entry
+ * found again keeps its element and slides to its new place.
  */
-import { yieldToMain } from "./dom.js";
+import { prefersReducedMotion, yieldToMain } from "./dom.js";
+import { FADE_MS, duration, token } from "./motion.js";
 
 const DEBOUNCE_MS = 120;
 const CHUNK = 200;
@@ -166,6 +168,52 @@ export function initSearch() {
   }
 
   // ---- Rendering (DOM only) ----
+  const shown = new Map(); // entry -> its <li>
+  const slides = new Map(); // <li> -> its running slide
+
+  /**
+   * Show these entries, each written by fill(li, entry). Those already in the
+   * list slide from where they are to their place, new ones fade in, the
+   * others fade out where they stood.
+   */
+  const place = (entriesNow, fill) => {
+    const rect = (li) => li.getBoundingClientRect();
+    const seen = (box) => box && box.bottom > 0 && box.top < innerHeight;
+    const top = rect(list).top;
+    const before = new Map([...shown].map(([entry, li]) => [entry, rect(li)]));
+    for (const run of slides.values()) run.cancel();
+    slides.clear();
+    const gone = [...shown].filter(([entry]) => !entriesNow.includes(entry));
+    for (const [entry] of gone) shown.delete(entry);
+    for (const entry of entriesNow) {
+      if (!shown.has(entry)) shown.set(entry, document.createElement("li"));
+      fill(shown.get(entry), entry);
+    }
+    list.replaceChildren(...entriesNow.map((entry) => shown.get(entry)));
+
+    const still = prefersReducedMotion();
+    const ms = duration("--duration-base");
+    for (const entry of entriesNow) {
+      const li = shown.get(entry);
+      const first = before.get(entry);
+      const last = rect(li);
+      if (!seen(last) && !seen(first)) continue;
+      if (!first) {
+        li.animate({ opacity: [0, 1] }, { duration: FADE_MS, delay: before.size && !still ? ms * 0.4 : 0, fill: "backwards" });
+      } else if (!still && Math.abs(first.top - last.top) > 0.5) {
+        slides.set(li, li.animate({ translate: [`0 ${first.top - last.top}px`, "0 0"] }, { duration: ms, easing: token("--ease-move") }));
+      }
+    }
+    for (const [entry, li] of gone) {
+      const box = before.get(entry);
+      if (still || !seen(box)) continue;
+      li.inert = true;
+      li.style.cssText = `position:absolute;inset-inline:0;top:${box.top - top}px`;
+      list.append(li);
+      li.animate({ opacity: [1, 0] }, { duration: ms * 0.5, fill: "forwards" }).onfinish = () => li.remove();
+    }
+  };
+
   const highlight = (target, source, terms) => {
     const { text: folded, from, to } = fold(source);
     const ranges = [];
@@ -210,8 +258,7 @@ export function initSearch() {
   };
 
   const render = ({ hits, total, terms }, query) => {
-    const items = hits.map(({ entry }) => {
-      const li = document.createElement("li");
+    place(hits.map(({ entry }) => entry), (li, entry) => {
       li.className = "search-result";
       const a = document.createElement("a");
       a.className = "search-result-title";
@@ -234,10 +281,8 @@ export function initSearch() {
       const snippet = document.createElement("p");
       snippet.className = "search-result-snippet";
       highlight(snippet, snippetFor(entry, terms), terms);
-      li.append(a, meta, snippet);
-      return li;
+      li.replaceChildren(a, meta, snippet);
     });
-    list.replaceChildren(...items);
     // A replacer function: "$&" or "$'" in a query stay literal.
     let message = total
       ? text.textCount.replace("{count}", () => String(total))
@@ -259,7 +304,7 @@ export function initSearch() {
     }
 
     if (!query.trim()) {
-      list.replaceChildren();
+      place([]);
       setStatus(text.textHint);
       return;
     }

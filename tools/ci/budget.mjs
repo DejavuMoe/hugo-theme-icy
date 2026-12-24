@@ -6,8 +6,8 @@
  *
  * Fails (exit code 1) when:
  *   - any built page links more CSS or JS than its budget (gzip, summed over
- *     the files the page loads up front; on-demand vendor scripts are listed
- *     but not counted);
+ *     the files the page loads up front; on-demand scripts, vendored ones and
+ *     assets/js/motion.js, are listed but not counted);
  *   - a demo media file, or all of them together, exceeds the media budget
  *     (exampleSite/content and exampleSite/assets).
  */
@@ -85,7 +85,8 @@ async function pageAssets(site) {
       if (src) js += await gz(src, base);
     }
     const vendor = html.match(/<script\b[^>]*\bid=["']?icy-vendor["']?[^>]*>([\s\S]*?)<\/script>/i);
-    let lazy = 0;
+    const motion = html.match(/<script\b[^>]*\bdata-motion\b[^>]*>/i)?.[0];
+    let lazy = motion ? await gz(attr(motion, "data-motion"), base) : 0;
     if (vendor) {
       for (const list of Object.values(JSON.parse(vendor[1]))) {
         for (const { src } of list) lazy += await gz(src, base);

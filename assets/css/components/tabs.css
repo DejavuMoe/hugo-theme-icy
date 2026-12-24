@@ -33,9 +33,7 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   white-space: nowrap;
-  transition:
-    color var(--duration-quick) var(--ease-out),
-    background-color var(--duration-quick) var(--ease-out);
+  transition: color var(--duration-quick) var(--ease-out);
 
   &:hover {
     color: var(--color-heading);
@@ -49,6 +47,30 @@
 
   &:focus-visible {
     outline-offset: -2px;
+  }
+}
+
+/* While tabs change (tabs-motion.js) the selected tab's pill is a box of its
+   own below the labels, on its way from the last tab. */
+.tabs.is-changing {
+  position: relative;
+
+  & > .tabs-list {
+    isolation: isolate;
+  }
+
+  & > .tabs-list > .tabs-tab[aria-selected="true"] {
+    position: relative;
+    background: none;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background-color: var(--color-surface);
+    }
   }
 }
 

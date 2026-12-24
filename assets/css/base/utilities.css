@@ -33,3 +33,20 @@
     padding: 0;
   }
 }
+
+/* A bordered card on its way to a new height (settle() in js/modules/motion.js):
+   its own border steps aside for a frame that opens or closes with the page.
+   (border-image, not a transparent border-color, which a card may transition.) */
+.is-resizing {
+  position: relative;
+  border-image: linear-gradient(#0000 0 0) 1;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid var(--card-edge, var(--color-rule));
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}

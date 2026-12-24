@@ -158,7 +158,12 @@
   /* ---- Motion ---- */
   --duration-quick: 120ms;
   --duration-base: 220ms;
+  /* One thing becoming the next (a title, a photo, a panel, an indicator):
+     longer, and about a third shorter on wide windows (below). */
+  --duration-page: 450ms;
+  --duration-panel: 400ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
 
   /* ---- Tier 3: general UI ---- */
   --ui-control-size: 2.5rem;    /* icon buttons; >= 24px target, comfortable on touch */
@@ -171,6 +176,13 @@
 
   &[data-color-scheme="light"] {
     color-scheme: light;
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --duration-page: 300ms;
+    --duration-panel: 280ms;
   }
 }
 

@@ -5,7 +5,9 @@
  * Live Photo stills) joins one sequence in document order. Without JS those
  * links just open the full image. The dialog provides the top layer, Escape
  * to close and focus restoration; this module adds navigation (buttons,
- * arrow keys, Home/End, swipe), neighbour preloading and backdrop dismissal.
+ * arrow keys, Home/End, drags), neighbour preloading and backdrop dismissal.
+ * How the photo gets from one place to another, drags included, is
+ * viewer-motion.js; until that is loaded the dialog just opens and changes.
  *
  * A still with `data-live-video` (a Live Photo with zoom on) is shown as a Live
  * Photo: the dialog's own `[data-viewer-live]` element gets the still and the
@@ -14,6 +16,7 @@
 import { claim } from "./content-ready.js";
 import { LIVE_PHOTO_STOP as LIVE_STOP } from "./events.js";
 import { isRTL } from "./dom.js";
+import { whenMotion } from "./motion-kit.js";
 
 /** Snapshot of visible viewer links in document order, taken when the viewer opens. */
 function collectItems(activeLink) {
@@ -21,10 +24,12 @@ function collectItems(activeLink) {
     .filter((link) => link === activeLink || link.checkVisibility?.() !== false)
     .map((link) => {
       const figure = link.closest("figure");
+      const thumb = link.querySelector("img");
       return {
         link,
+        thumb,
         href: link.href,
-        alt: link.querySelector("img")?.alt ?? "",
+        alt: thumb?.alt ?? "",
         caption: figure?.querySelector(":scope > figcaption")?.textContent.trim() ?? "",
         width: Number(link.dataset.width) || 0,
         height: Number(link.dataset.height) || 0,
@@ -67,9 +72,13 @@ export function initViewer() {
   let items = [];
   let index = 0;
   let showToken = 0;
+  let motion = null;
+
+  const wrapped = (i) => (i + items.length) % items.length;
+  const isLive = (item) => Boolean(item?.video && live);
 
   const preload = (i) => {
-    const item = items[(i + items.length) % items.length];
+    const item = items[wrapped(i)];
     if (item && !item.preloaded) {
       new Image().src = item.href;
       item.preloaded = true;
@@ -77,19 +86,23 @@ export function initViewer() {
   };
 
   const show = (i) => {
-    index = (i + items.length) % items.length;
+    index = wrapped(i);
     const token = ++showToken;
     const item = items[index];
-    const isLive = Boolean(item.video && live);
     stopLive();
     delete dialog.dataset.state;
     if (errorBox) errorBox.hidden = true;
-    image.hidden = isLive;
-    if (live) live.hidden = !isLive;
-    if (isLive) {
+    image.hidden = isLive(item);
+    if (live) live.hidden = !isLive(item);
+    caption.textContent = item.caption;
+    caption.hidden = !item.caption;
+    counter.textContent = `${index + 1} / ${items.length}`;
+    motion?.reserve(null);
+    if (isLive(item)) {
       live.style.removeProperty("--ratio");
       live.style.removeProperty("--natural-width");
       setLiveSize(item.width, item.height);
+      motion?.reserve(item);
       liveStill.src = item.href;
       liveStill.alt = item.alt;
       if (liveStill.complete) setLiveSize(liveStill.naturalWidth, liveStill.naturalHeight);
@@ -103,12 +116,14 @@ export function initViewer() {
         image.removeAttribute("height");
       }
       const sameSrc = image.getAttribute("src") === item.href && image.complete && image.naturalWidth > 0;
-      if (!sameSrc) dialog.dataset.state = "loading";
       image.src = item.href;
       image.alt = item.alt;
       if (!sameSrc) {
+        // The picture already on the page stands in until the full one is here.
+        if (!motion?.reserve(item)) dialog.dataset.state = "loading";
         const finish = (ok) => {
           if (token !== showToken) return;
+          motion?.reserve(null);
           if (ok) {
             delete dialog.dataset.state;
           } else {
@@ -126,14 +141,31 @@ export function initViewer() {
         }
       }
     }
-    caption.textContent = item.caption;
-    caption.hidden = !item.caption;
-    counter.textContent = `${index + 1} / ${items.length}`;
     if (items.length > 1) {
       preload(index + 1);
       preload(index - 1);
     }
   };
+
+  /** In a right-to-left page the next photo is the one on the left. */
+  const toward = (side) => index + (isRTL(dialog) ? -side : side);
+
+  whenMotion(({ createMotion }) => {
+    motion = createMotion({
+      dialog,
+      image,
+      liveFrame,
+      surface: () => (isLive(items[index]) ? liveFrame : image),
+      current: () => items[index],
+      neighbour: (side) => (items.length > 1 ? items[wrapped(toward(side))] : null),
+      turn: (side) => show(toward(side)),
+      // While pinch-zoomed, a drag pans the magnified photo.
+      mayDrag: () => {
+        syncZoom();
+        return !isZoomed();
+      },
+    });
+  });
 
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[data-viewer]");
@@ -142,25 +174,33 @@ export function initViewer() {
     event.preventDefault();
     // The photo on the page stops; the viewer's copy takes over.
     link.closest("[data-live-photo]")?.dispatchEvent(new CustomEvent(LIVE_STOP));
-    items = collectItems(link);
-    dialog.toggleAttribute("data-single", items.length < 2);
-    syncZoom();
-    show(Math.max(0, items.findIndex((item) => item.link === link)));
-    dialog.showModal();
+    const start = () => {
+      items = collectItems(link);
+      dialog.toggleAttribute("data-single", items.length < 2);
+      syncZoom();
+      show(Math.max(0, items.findIndex((item) => item.link === link)));
+      dialog.showModal();
+    };
+    if (motion) motion.open(link, event.detail === 0, start);
+    else start();
   });
 
-  dialog.querySelector("[data-viewer-prev]")?.addEventListener("click", () => show(index - 1));
-  dialog.querySelector("[data-viewer-next]")?.addEventListener("click", () => show(index + 1));
-
-  // In a right-to-left page the sequence runs leftwards.
-  const forward = () => (isRTL(dialog) ? -1 : 1);
+  // To photo i, which comes from the side it is on.
+  const go = (i, keyboard) => {
+    if (i === index) return;
+    const change = () => show(i);
+    if (motion) motion.step(toward(1) > index === i > index ? 1 : -1, keyboard, change);
+    else change();
+  };
+  dialog.querySelector("[data-viewer-prev]")?.addEventListener("click", (event) => go(index - 1, event.detail === 0));
+  dialog.querySelector("[data-viewer-next]")?.addEventListener("click", (event) => go(index + 1, event.detail === 0));
 
   dialog.addEventListener("keydown", (event) => {
     const actions = {
-      ArrowLeft: () => show(index - forward()),
-      ArrowRight: () => show(index + forward()),
-      Home: () => show(0),
-      End: () => show(items.length - 1),
+      ArrowLeft: () => go(toward(-1), true),
+      ArrowRight: () => go(toward(1), true),
+      Home: () => go(0, true),
+      End: () => go(items.length - 1, true),
     };
     const action = actions[event.key];
     if (action && items.length > 1) {
@@ -175,21 +215,4 @@ export function initViewer() {
   });
 
   dialog.addEventListener("close", stopLive);
-
-  // Swipe (touch / pen) to navigate. Skip while pinch-zoomed so horizontal
-  // drags pan the magnified photo instead of changing slides.
-  let startX = null;
-  for (const surface of [image, liveFrame].filter(Boolean)) {
-    surface.addEventListener("pointerdown", (event) => {
-      syncZoom();
-      if (event.pointerType !== "mouse" && event.isPrimary && !isZoomed()) startX = event.clientX;
-    });
-    surface.addEventListener("pointerup", (event) => {
-      if (startX === null) return;
-      const dx = event.clientX - startX;
-      startX = null;
-      if (!isZoomed() && Math.abs(dx) > 48 && items.length > 1) show(index + (dx < 0 ? forward() : -forward()));
-    });
-    surface.addEventListener("pointercancel", () => { startX = null; });
-  }
 }

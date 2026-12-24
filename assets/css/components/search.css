@@ -28,7 +28,9 @@
   background-color: var(--color-bg);
   color: var(--color-heading);
   font-size: var(--text-md);
-  transition: border-color var(--duration-quick) var(--ease-out);
+  transition:
+    border-color var(--duration-quick) var(--ease-out),
+    outline-color var(--duration-quick) var(--ease-out);
 
   &::placeholder {
     color: var(--color-text-faint);
@@ -56,6 +58,10 @@
   margin-block-end: var(--space-4);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.search-results {
+  position: relative; /* results on their way out keep their place */
 }
 
 .search-result {

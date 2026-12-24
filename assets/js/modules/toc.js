@@ -9,11 +9,13 @@
  * while scrolling (passive listener + rAF): a binary search over the
  * headings in document order, so O(log n) layout reads with no writes in
  * between, and it stays correct across long jumps (anchor links, Home/End)
- * where intersection notifications can be skipped. The open sheet closes
- * when the page is left (popover-layout.js).
+ * where intersection notifications can be skipped. In the rail one marker
+ * runs from section to section. The open sheet closes when the page is left
+ * (popover-layout.js).
  */
 import { closeWithInvoker } from "./popover-layout.js";
 import { rafThrottle, safeDecode } from "./dom.js";
+import { kit } from "./motion-kit.js";
 
 const READING_LINE = 0.25;
 
@@ -38,18 +40,25 @@ export function initToc() {
   const rail = document.querySelector(".toc-rail");
   let currentId = null;
 
+  const inRail = (id) => (links.get(id) ?? []).find((a) => rail?.contains(a));
+
   const setCurrent = (id) => {
     if (id === currentId) return;
-    for (const a of links.get(currentId) ?? []) a.removeAttribute("aria-current");
-    for (const a of links.get(id) ?? []) a.setAttribute("aria-current", "location");
-    currentId = id;
-    keepVisibleInRail(id);
+    const last = currentId;
+    const change = () => {
+      for (const a of links.get(last) ?? []) a.removeAttribute("aria-current");
+      for (const a of links.get(id) ?? []) a.setAttribute("aria-current", "location");
+      currentId = id;
+      keepVisibleInRail(id);
+    };
+    if (kit()) kit().slideMarker(rail, inRail(last), inRail(id), change);
+    else change();
   };
 
   // Scroll the rail itself (never the page) so the current item stays visible.
   const keepVisibleInRail = (id) => {
     if (!rail || rail.scrollHeight <= rail.clientHeight) return;
-    const link = (links.get(id) ?? []).find((a) => rail.contains(a));
+    const link = inRail(id);
     if (!link) return;
     const r = rail.getBoundingClientRect();
     const l = link.getBoundingClientRect();

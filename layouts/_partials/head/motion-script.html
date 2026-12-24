@@ -1,0 +1,17 @@
+{{- /*
+  The motion script (assets/js/motion.js: page changes, image viewer, tabs…).
+  It is not linked: a small inline loader (assets/js/head/motion.js), which has
+  to run before the first paint, fetches it when a reader starts to use the
+  page. Development: readable. Production: minified, fingerprinted, with
+  Subresource Integrity. Call with partialCached.
+*/ -}}
+{{- $dev := hugo.IsDevelopment }}
+{{- $opts := dict "format" "iife" "target" "es2022" "minify" (not $dev) }}
+{{- $motion := resources.Get "js/motion.js" | js.Build (merge $opts (dict "targetPath" "js/motion.js")) }}
+{{- $loader := resources.Get "js/head/motion.js" | js.Build (merge $opts (dict "targetPath" "js/motion-loader.js")) }}
+{{- if $dev }}
+<script data-motion="{{ $motion.RelPermalink }}">{{ $loader.Content | safeJS }}</script>
+{{- else }}
+  {{- $motion = $motion | fingerprint }}
+<script data-motion="{{ $motion.RelPermalink }}" data-integrity="{{ $motion.Data.Integrity }}">{{ trim $loader.Content "\n" | safeJS }}</script>
+{{- end }}

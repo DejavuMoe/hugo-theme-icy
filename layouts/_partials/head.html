@@ -4,6 +4,7 @@
 {{- /* Opt in to OS text scaling (Chromium 146+). Never set a root font-size in CSS. */}}
 <meta name="text-scale" content="scale">
 {{ partial "head/color-scheme.html" . }}
+{{- partialCached "head/motion-script.html" . "motion-script" }}
 {{- partialCached "head/style.html" . "style" }}
 
 <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ printf "%s | %s" (partial "func/title.html" .) site.Title }}{{ end }}</title>

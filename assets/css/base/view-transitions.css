@@ -1,16 +1,26 @@
 /*
- * Cross-document view transitions (Chromium 126+, Safari 18.2+).
+ * Cross-document view transitions (Chromium 126+, Safari 18.2+, Firefox 162+).
  * Both pages opt in through this shared stylesheet; other browsers just
- * navigate normally. Honors reduced-motion preferences.
+ * navigate normally.
  *
- * The page content cross-fades. The header is its own group that swaps
- * instantly: it is the same on both pages (only the current link moves), and
- * fading it with the root made it blink and shimmer on every navigation.
+ * What the reader touched is carried into the next page: the words of a link
+ * become the page's title and return to their row on the way back, the search
+ * button opens into the search field, one accent bar runs along the header.
+ * js/modules/page-leave.js names the elements on the page being left,
+ * page-reveal.js moves them on the one that opens and sets the transition's
+ * types: title, one-line, menu, search, keyboard. With none of the first four
+ * the page content cross-fades.
+ *
+ * The header is its own group that swaps instantly: it is the same on both
+ * pages, and fading it with the root made it blink on every navigation.
  */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
+@view-transition {
+  navigation: auto;
+}
+
+/* The paper between a page that has faded out and one still to come. */
+::view-transition {
+  background-color: var(--color-bg);
 }
 
 ::view-transition-old(root),
@@ -31,11 +41,195 @@
   display: none;
 }
 
+@keyframes page-out {
+  to { opacity: 0; }
+}
+
+@keyframes page-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Something is carried over: the old page leaves in the first third, the
+     new one comes in from halfway, and the moving element has the space
+     between them to itself. */
+  :root:active-view-transition-type(title, search, menu) {
+    &:active-view-transition-type(keyboard) {
+      --duration-page: 180ms;
+    }
+
+    &::view-transition-old(root) {
+      animation: page-out calc(var(--duration-page) * 0.3) linear both;
+      mix-blend-mode: normal;
+    }
+
+    &::view-transition-new(root) {
+      animation: page-in calc(var(--duration-page) * 0.55) var(--ease-out) calc(var(--duration-page) * 0.45) both;
+      mix-blend-mode: normal;
+    }
+  }
+
+  /* ---- Words to title and back ----
+     The new page's own letters move and scale; the old ones are not faded
+     over them, except where one line becomes one line and the two weights
+     melt together in the first moments. */
+  ::view-transition-old(.title) {
+    display: none;
+  }
+
+  ::view-transition-new(.title) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  :root:active-view-transition-type(one-line) {
+    &::view-transition-old(.title) {
+      display: block;
+      animation: page-out 90ms linear both;
+      mix-blend-mode: plus-lighter;
+    }
+
+    &::view-transition-new(.title) {
+      animation: page-in 90ms linear both;
+      mix-blend-mode: plus-lighter;
+    }
+  }
+
+  /* No title to become (the words differ): they leave with their page. */
+  ::view-transition-old(.title):only-child {
+    display: block;
+    animation: page-out calc(var(--duration-base) * 0.5) linear both;
+  }
+
+  /* ---- Menu panel to page ----
+     The panel's ground leaves with the old page, the header comes in with
+     the new one, and the cross folds back into the menu glyph in place. */
+  :root:active-view-transition-type(menu) {
+    &::view-transition-new(site-header) {
+      animation: page-in calc(var(--duration-page) * 0.55) var(--ease-out) calc(var(--duration-page) * 0.45) both;
+    }
+
+    & .menu-toggle {
+      view-transition-name: menu-glyph;
+    }
+
+    & .menu-toggle .menu-icon path {
+      animation: menu-unfold 320ms var(--ease-move) both;
+    }
+  }
+
+  ::view-transition-group(menu-glyph),
+  ::view-transition-new(menu-glyph) {
+    animation: none;
+  }
+
+  ::view-transition-old(menu-glyph) {
+    display: none;
+  }
+
+  .menu-icon-top { --crossed: translateY(5px) rotate(45deg); }
+  .menu-icon-mid { --crossed: scaleX(0); }
+  .menu-icon-bottom { --crossed: translateY(-5px) rotate(-45deg); }
+
+  /* ---- Current link in the wide header ---- */
+  .site-menu a:is([aria-current="page"], [aria-current="true"])::after {
+    view-transition-name: nav-current;
+  }
+
+  ::view-transition-group(nav-current) {
+    animation-duration: var(--duration-page);
+    animation-timing-function: var(--ease-out);
+  }
+
+  ::view-transition-old(nav-current),
+  ::view-transition-new(nav-current) {
+    animation: none;
+    block-size: 100%;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(nav-current) {
+    display: none;
+  }
+
+  /* To or from a page without a current link: the bar grows or folds up. */
+  ::view-transition-new(nav-current):only-child {
+    animation: nav-bar-in var(--duration-page) var(--ease-out) both;
+  }
+
+  ::view-transition-old(nav-current):only-child {
+    display: block;
+    animation: nav-bar-in var(--duration-base) var(--ease-out) reverse both;
+  }
+
+  /* ---- Search button to search field ----
+     The field's frame is drawn on the group, so it keeps its hairline and
+     round corners while it opens; the field itself is not stretched. */
+  ::view-transition-group(search-field) {
+    overflow: clip;
+    border-radius: var(--radius-l);
+    outline: var(--rule);
+    outline-offset: -1px;
+    background-color: var(--color-bg);
+  }
+
+  ::view-transition-old(search-field),
+  ::view-transition-new(search-field) {
+    animation: none;
+    block-size: 100%;
+    object-fit: none;
+    object-position: left center;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(search-icon),
+  ::view-transition-new(search-icon) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* The focus ring waits until the field has landed. */
+  :root:active-view-transition-type(search) .search-input:focus-visible {
+    border-color: var(--color-rule);
+    outline-color: transparent;
+  }
+}
+
+@keyframes menu-unfold {
+  from {
+    transform: var(--crossed);
+  }
+}
+
+@keyframes nav-bar-in {
+  from {
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+  }
+
+  to {
+    transform-origin: 0 50%;
+  }
+}
+
+/* Reduced motion: a short cross-fade, nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 150ms;
+  }
+}
+
 /* Color-scheme switch (modules/color-scheme.js): the whole page is one
    snapshot; the new one is revealed by a growing circle (clip-path animated
    from script) on top of the old one, with no cross-fade. */
-.is-theme-revealing .site-header {
-  view-transition-name: none;
+.is-theme-revealing .site-header,
+.is-theme-revealing .site-menu a::after {
+  view-transition-name: none !important;
 }
 
 .is-theme-revealing::view-transition-old(root),

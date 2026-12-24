@@ -2,17 +2,19 @@
  * details — native disclosure as a hairline card (the same shape as repo
  * cards and code blocks); consecutive blocks stack as a list of cards.
  * Opening animates where ::details-content and interpolate-size exist;
- * elsewhere it simply opens.
+ * elsewhere js/modules/details.js slides the page below to its place.
  */
 
 .details {
-  border: var(--rule);
+  --card-edge: var(--color-rule);
+
+  border: 1px solid var(--card-edge);
   border-radius: var(--radius-l);
   transition: border-color var(--duration-quick) var(--ease-out);
 
   &:hover,
   &[open] {
-    border-color: color-mix(in oklab, var(--color-text-faint) 45%, var(--color-rule));
+    --card-edge: color-mix(in oklab, var(--color-text-faint) 45%, var(--color-rule));
   }
 }
 
@@ -75,6 +77,13 @@
   & > * + * {
     margin-block-start: 1em;
   }
+}
+
+/* details.js: the text of a block that has just closed, on its way out. */
+.details.is-closing::details-content {
+  position: absolute;
+  inset-inline: 0;
+  content-visibility: visible;
 }
 
 @media (prefers-reduced-motion: no-preference) {
