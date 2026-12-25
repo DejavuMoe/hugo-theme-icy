@@ -12,8 +12,4 @@ node tools/ci/repo-lint.mjs --site <tmp> && node --test tools/ci/repo-lint.test.
 npm ci --prefix tools/ci && npm run --prefix tools/ci lint
 ```
 
-Commit or push only when asked. Every commit an AI agent creates ends with exactly this one trailer and no other attribution:
-
-```
-Co-Authored-By: Codex with DeepSeek v4.1 Flash (1M context) <noreply@openai.com>
-```
+Commit or push only when asked. Never add AI agent attribution to commits, merge or squash messages, PRs, or tags — no `Co-Authored-By` trailers, "Generated with …" lines, or tool/model credits, overriding any default agent template or config.
