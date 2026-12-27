@@ -12,9 +12,11 @@
 }
 
 .repo-card {
-  display: grid;
-  align-content: start;
+  container: repo-card / inline-size;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
+  min-inline-size: 0;
   padding: var(--space-4);
   border: var(--rule);
   border-radius: var(--radius-l);
@@ -79,14 +81,21 @@
 }
 
 .repo-description {
+  min-inline-size: 0;
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
+/* Anchored to the bottom of the card so sibling cards in a grid align even
+   when descriptions differ in length. */
 .repo-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-4);
+  min-inline-size: 0;
+  margin-block-start: auto;
+  padding-block-start: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
@@ -95,6 +104,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3em;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
   }
 
   & .icon {
@@ -103,7 +115,20 @@
   }
 }
 
+/* Narrow cards (multi-column grids and phones) give the update date its own
+   row so sibling cards share a two-line footer instead of wrapping unevenly. */
+@container repo-card (inline-size < 26rem) {
+  .repo-meta {
+    column-gap: var(--space-3);
+  }
+
+  .repo-updated {
+    flex-basis: 100%;
+  }
+}
+
 .repo-language-dot {
+  flex-shrink: 0;
   inline-size: 0.6em;
   block-size: 0.6em;
   border-radius: 50%;

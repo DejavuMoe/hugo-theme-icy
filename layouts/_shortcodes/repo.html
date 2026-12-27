@@ -41,7 +41,7 @@
     <span>{{ partial "icon.html" "star" }}<span class="visually-hidden">{{ T "repoStars" }}</span>{{ partial "func/compact-number.html" $r.stars }}</span>
     <span>{{ partial "icon.html" "fork" }}<span class="visually-hidden">{{ T "repoForks" }}</span>{{ partial "func/compact-number.html" $r.forks }}</span>
     {{- with $r.license }}<span>{{ . }}</span>{{ end }}
-    {{- with $r.updated }}<span>{{ T "updatedOn" (dict "Date" (time.Format (T "dateFull") .)) }}</span>{{ end }}
+    {{- with $r.updated }}<span class="repo-updated">{{ T "updatedOn" (dict "Date" (time.Format (T "dateFull") .)) }}</span>{{ end }}
   </span>{{ "<!--/ui-->" | safeHTML }}
   {{- end }}
 </a>
