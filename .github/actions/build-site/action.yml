@@ -44,6 +44,11 @@ runs:
         # runners hit the rate limit, and --panicOnWarning turns the fallback
         # warning into a failure.
         HUGO_GITHUB_TOKEN: ${{ github.token }}
+        # Some GitHub-hosted runners route api.github.com through a local
+        # outbound-proxy on 127.0.0.2:443, which Hugo's default dial-time IP
+        # check rejects. Pinning the exact hosts the demo site fetches keeps
+        # the allowlist tight while opting out of the default-only IP block.
+        HUGO_SECURITY_HTTP_URLS: '^https://(api\.github\.com|i\.ytimg\.com)/'
       run: |
         set -euo pipefail
         hugo version
