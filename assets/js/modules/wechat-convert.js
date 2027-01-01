@@ -1,42 +1,10 @@
-/**
- * Article -> HTML for the WeChat Official Account editor.
- *
- * The editor keeps inline styles and little else: no stylesheet, classes,
- * ids, pseudo-elements, positioning, scripts or outside media, and links work
- * only inside WeChat. So the rendered article is copied in three steps:
- *
- *   1. prepare()  rewrites what WeChat cannot show at all into plain
- *      elements with wx-* classes: images, players and diagrams become
- *      upload placeholders, links become numbered references, tabs and
- *      details open up, checkboxes become drawn boxes.
- *   2. The copy is laid out off screen in the light scheme, where
- *      components/wechat.css restyles it for WeChat (.prose[data-wechat]).
- *   3. build()  reads the computed style of every element and writes it as
- *      inline styles on a new, class-free tree.
- *
- * Step 3 is generic, so a site's own colors and CSS carry over without a
- * second set of styles to maintain.
- *
- * The result follows WeChat's rules for third-party editor content (checked
- * with its verify-article-structure tool): no font-family, no line-height
- * below the font size, no text-align: start or end, no width set in px
- * except a table in a scrolling wrapper marked data-ignore-width, <pre> only
- * around code and scrolling sideways, and no positioning, gradients or
- * !important.
- *
- * The editor also rebuilds what is pasted (wrapLines() answers the one case
- * that changes the layout), so a change here is finished only when a pasted
- * article has been read back from WeChat.
- */
 import { formatColor, parseColor, toPlainColor, veil } from "./wechat-color.js";
 
-/** Elements that never reach WeChat (media are replaced in prepare()). */
 const SKIP = new Set([
   "audio", "button", "canvas", "dialog", "embed", "iframe", "img", "input", "link", "meta", "noscript",
   "object", "picture", "rp", "script", "select", "source", "style", "svg", "template", "textarea", "video",
 ]);
 
-/** Tags kept as they are; everything else becomes <section> or <span>. */
 const KEEP = new Set([
   "a", "b", "blockquote", "br", "code", "del", "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "li", "ol",
   "p", "pre", "s", "span", "strong", "sub", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "u", "ul",
@@ -44,22 +12,9 @@ const KEEP = new Set([
 
 const INLINE_TAGS = new Set(["a", "b", "br", "code", "del", "em", "i", "s", "span", "strong", "sub", "sup", "u"]);
 const TABLE_TAGS = new Set(["table", "tbody", "td", "tfoot", "th", "thead", "tr"]);
-/** Blocks that hold a line of text themselves. */
 const TEXT_BLOCKS = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "p", "pre"]);
-/** Blocks in which the editor accepts only other blocks (see wrapLines()). */
 const LINE_HOLDERS = new Set(["li", "td", "th"]);
 
-/**
- * Inherited properties are written only where they change, except on tags
- * that WeChat (or the browser) styles by itself: there the value is always
- * written, so the default never shows through.
- *
- * font-family is left out on purpose. WeChat's rules for editor content ask
- * for no font family at all: its own font stack is tuned per device, and a
- * second stack shows up as uneven sizes and spacing on some iOS versions.
- * <code> and <pre> keep their tags, so code is still set in each device's
- * monospace font.
- */
 const INHERITED = [
   "color", "font-size", "font-style", "font-weight", "letter-spacing", "line-height",
   "list-style-type", "text-align", "white-space", "word-break",
@@ -80,18 +35,14 @@ const ALWAYS = {
   th: ["font-weight", "text-align", "word-break"],
   ul: ["list-style-type"],
 };
-/** What WeChat's own stylesheet gives the article root. */
 const WECHAT_ROOT = {
   "font-style": "normal",
   "font-weight": "400",
   "white-space": "normal",
   "word-break": "normal",
 };
-/** WeChat's text column on the narrowest phones in use (320px wide), in px. */
 const NARROWEST_COLUMN = 288;
-/** The most a table asks for (px) when it has to scroll on a phone. */
 const TABLE_COMFORT = 640;
-/** Tags whose box WeChat styles: their padding and border are always written. */
 const ALWAYS_BOX = new Set(["blockquote", "ol", "td", "th", "ul"]);
 
 const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/;
@@ -109,7 +60,6 @@ function create(tag, className, text) {
   return el;
 }
 
-/** The same element under another tag name. */
 function retag(el, tag) {
   const next = document.createElement(tag);
   for (const { name, value } of el.attributes) next.setAttribute(name, value);
@@ -127,11 +77,6 @@ function fileName(src, fallback) {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 1. Rewrite                                                         */
-/* ------------------------------------------------------------------ */
-
-/** The page's own controls sit between <!--ui--> and <!--/ui--> comments. */
 function removeChrome(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
   const comments = [];
@@ -147,13 +92,11 @@ function removeChrome(root) {
     }
     comment.remove();
   }
-  // A minified page has lost the comments: the same controls by name.
   const chrome = ".heading-anchor, .code-header, .tabs-list, .repo-badge, .repo-meta, .footnote-backref, .visually-hidden";
   for (const el of root.querySelectorAll(chrome)) el.remove();
   for (const el of root.querySelectorAll("[id]")) el.removeAttribute("id");
 }
 
-/** Code blocks keep their file name or language as a plain first line. */
 function labelCode(root) {
   const labels = new Map();
   for (const block of root.querySelectorAll(".code-block")) {
@@ -165,7 +108,6 @@ function labelCode(root) {
   };
 }
 
-/** A line that stands for a file the author uploads in the WeChat editor. */
 function placeholder(ctx, kind, name, extra = {}) {
   const upload = { n: ctx.uploads.length + 1, kind, name, ...extra };
   ctx.uploads.push(upload);
@@ -191,7 +133,7 @@ function replaceMedia(root, ctx) {
   const selector =
     ".pele-figure, figure.live-photo, figure.video-player, figure.audio-player, figure.youtube, .media-frame, img, video, audio, iframe";
   for (const el of root.querySelectorAll(selector)) {
-    if (!root.contains(el)) continue; // already replaced with its container
+    if (!root.contains(el)) continue;
 
     if (el.matches(".pele-figure")) {
       const source = el.querySelector("pre.pele-source")?.textContent ?? "";
@@ -214,7 +156,6 @@ function replaceMedia(root, ctx) {
         .map((part) => el.querySelector(part)?.textContent.trim())
         .filter(Boolean)
         .join(" — ");
-      // An untitled track is shown under its file name: say it once.
       if (title && title !== name) box.append(create("span", "wx-placeholder-detail", title));
       ctx.notes.media += 1;
       el.replaceWith(box);
@@ -242,7 +183,6 @@ function replaceMedia(root, ctx) {
       try {
         host = new URL(el.src).hostname;
       } catch {
-        // No usable address: nothing to point at.
       }
       if (host) el.replaceWith(embed(ctx, el.src, el.title || host));
       else el.remove();
@@ -254,7 +194,6 @@ function replaceMedia(root, ctx) {
   }
 }
 
-/** Tabs and details have no closed state in WeChat: show everything. */
 function expand(root, ctx) {
   for (const panel of root.querySelectorAll(".tabs-panel")) panel.removeAttribute("hidden");
   for (const details of root.querySelectorAll("details")) {
@@ -264,10 +203,6 @@ function expand(root, ctx) {
   ctx.notes.expanded = root.querySelectorAll(".tabs, details").length;
 }
 
-/**
- * Line numbers padded to one width in each block: they are exported as plain
- * text, with nothing else to line them up.
- */
 function padLineNumbers(root) {
   for (const pre of root.querySelectorAll("pre")) {
     const numbers = [...pre.querySelectorAll(".ln, .lnt")];
@@ -276,10 +211,6 @@ function padLineNumbers(root) {
   }
 }
 
-/**
- * Checkboxes drawn as boxes: <input> does not survive the editor. An empty
- * box holds no-break spaces about as wide as the tick.
- */
 function drawTasks(root) {
   for (const input of root.querySelectorAll('li > input[type="checkbox"], li > p:first-child > input[type="checkbox"]')) {
     if (input.previousElementSibling) continue;
@@ -292,7 +223,6 @@ function drawTasks(root) {
   }
 }
 
-/** Ruby readings in parentheses after the text. */
 function flattenRuby(root) {
   const wide = /^(zh|ja)/i.test(document.documentElement.lang);
   for (const ruby of root.querySelectorAll("ruby")) {
@@ -310,10 +240,6 @@ function flattenRuby(root) {
   }
 }
 
-/**
- * Links work only inside WeChat. Other links keep their text, gain a number
- * and are listed with their address at the end of the article.
- */
 function rewriteLinks(root, ctx) {
   const references = new Map();
   const bare = (text) => text.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -333,7 +259,6 @@ function rewriteLinks(root, ctx) {
     try {
       url = new URL(raw, location.href);
     } catch {
-      // Not an address: plain text.
     }
     if (!raw || raw.startsWith("#") || !url || !/^https?:$/.test(url.protocol)) {
       plain();
@@ -360,7 +285,7 @@ function rewriteLinks(root, ctx) {
     const el = retag(link, card ? "div" : "span");
     if (!card) el.classList.add("wx-link");
     el.removeAttribute("href");
-    if (!card && bare(text) === bare(href)) continue; // the text is the address
+    if (!card && bare(text) === bare(href)) continue;
 
     let reference = references.get(href);
     if (!reference) {
@@ -403,10 +328,6 @@ function prepare(root, ctx) {
   rewriteLinks(root, ctx);
 }
 
-/* ------------------------------------------------------------------ */
-/* 3. Inline the computed styles                                      */
-/* ------------------------------------------------------------------ */
-
 function textAlign(style) {
   const rtl = style.direction === "rtl";
   const value = style.textAlign;
@@ -431,7 +352,6 @@ function inheritedValues(style) {
   };
 }
 
-/** "a b c d" in the shortest CSS form. */
 function sides([top, right, bottom, left]) {
   if (right === left) {
     if (top === bottom) return top === right ? top : `${top} ${right}`;
@@ -440,18 +360,6 @@ function sides([top, right, bottom, left]) {
   return `${top} ${right} ${bottom} ${left}`;
 }
 
-/**
- * The narrowest width at which a table still reads well.
- *
- * WeChat pins a table to the width of the text column. On a phone, a table
- * with many columns then squeezes the ones that can wrap down to a character
- * or two per line, and its rows grow very tall. Given a minimum width, the
- * table keeps readable columns and scrolls sideways in its wrapper instead.
- *
- * The width is found by trying: the smallest one, between the table's
- * narrowest and its natural width (TABLE_COMFORT at most), at which no cell
- * is both narrow and many lines long.
- */
 function comfortableWidth(table) {
   const saved = table.style.width;
   const measure = (width) => {
@@ -482,12 +390,10 @@ function comfortableWidth(table) {
   return Math.ceil(high);
 }
 
-/** Whether an element scrolls its content sideways. */
 function scrolls(el) {
   return Boolean(el) && ["auto", "scroll"].includes(getComputedStyle(el).overflowX);
 }
 
-/** Whether the element is centred with auto margins (the computed px hide it). */
 function autoMargins(el, style) {
   if (typeof el.computedStyleMap === "function") {
     const map = el.computedStyleMap();
@@ -555,9 +461,6 @@ function boxDeclarations(el, style, tag, inline) {
 
   if (tag === "table") {
     out.push("width:100%", `border-collapse:${style.borderCollapse}`);
-    // Wider than the narrowest phone column: say so, and the table scrolls
-    // there instead of crushing its columns. Wider screens still stretch it.
-    // Only inside a wrapper that scrolls: anywhere else it would spill.
     if (scrolls(el.parentElement)) {
       const comfortable = comfortableWidth(el);
       if (comfortable > NARROWEST_COLUMN) out.push(`min-width:${px(comfortable)}`);
@@ -568,7 +471,6 @@ function boxDeclarations(el, style, tag, inline) {
   return out;
 }
 
-/** Text of a ::before or ::after that is plain words ("—— "), if any. */
 function pseudoText(el, which) {
   const style = getComputedStyle(el, which);
   const match = style.content.match(/^"((?:[^"\\]|\\.)*)"$/);
@@ -576,17 +478,10 @@ function pseudoText(el, which) {
   return { text: match[1].replace(/\\(.)/g, "$1"), color: toPlainColor(style.color) };
 }
 
-/**
- * Text as the browser would lay it out. Preformatted text keeps its line
- * breaks as <br> and its spaces as no-break spaces: the editor collapses
- * white space whatever the style says.
- */
 function appendText(out, data, mode, tabSize) {
   if (mode === "normal" || mode === "nowrap") {
-    // Only the white space HTML collapses: a no-break space is content.
     const text = data.replace(/[ \t\n\r\f]+/g, (run, offset) => {
       if (!run.includes("\n")) return " ";
-      // A line break between two CJK characters is not a space.
       return CJK.test(data[offset - 1] ?? "") && CJK.test(data[offset + run.length] ?? "") ? "" : " ";
     });
     if (text) out.append(text);
@@ -602,23 +497,6 @@ function appendText(out, data, mode, tabSize) {
   }
 }
 
-/**
- * Give each run of inline content in a block a <section> of its own, where
- * the editor would otherwise tear the run apart.
- *
- * In a list item or a table cell the editor accepts only blocks. It wraps
- * loose text in a <section>, but leaves an inline element beside that text
- * where it was, outside the new block:
- *
- *   <li><span>x</span>Pack</li>  becomes  <li><span>x</span><section>Pack</section></li>
- *
- * and the two land on separate lines. With the whole run wrapped beforehand
- * the editor has nothing to add. The same is done wherever inline content
- * stands next to a block, in any other container.
- *
- * @param {Element} el     a block of the exported tree, children already built
- * @param {boolean} always wrap even when the block holds inline content only
- */
 function wrapLines(el, always) {
   const nodes = [...el.childNodes];
   const inline = (node) => node.nodeType === Node.TEXT_NODE || INLINE_TAGS.has(node.localName);
@@ -632,7 +510,7 @@ function wrapLines(el, always) {
     } else if (line) {
       line.append(node);
     } else if (blank(node)) {
-      node.remove(); // white space between two blocks
+      node.remove();
     } else {
       line = document.createElement("section");
       node.before(line);
@@ -652,16 +530,11 @@ function build(el, parent, out) {
   const blockChildren = [...el.children].some((child) => !getComputedStyle(child).display.startsWith("inline"));
   const values = inheritedValues(style);
   const mode = values["white-space"];
-  // Preformatted lines are written out with <br> and no-break spaces
-  // (appendText), so all that is left to ask for is "do not wrap".
   if (mode === "pre") values["white-space"] = "nowrap";
   let target = out;
   let next = parent;
 
   if (style.display !== "contents") {
-    // A block-level <span> among blocks becomes a <section>: the editor keeps
-    // inline containers for inline content. Inside a line of text (a
-    // highlighted code line) it stays a <span> shown as a block.
     const blockSpan = tag === "span" && !inline && parent.block;
     const name = KEEP.has(tag) && !blockSpan ? tag : inline ? "span" : "section";
     target = document.createElement(name);
@@ -682,7 +555,6 @@ function build(el, parent, out) {
       else if (inline) declarations.push("display:inline-block");
     }
 
-    // The root carries the text settings only: its own margins belong to the page.
     if (!parent.root) declarations.push(...boxDeclarations(el, style, name, inline));
     if (declarations.length) target.setAttribute("style", declarations.join(";"));
 
@@ -691,9 +563,6 @@ function build(el, parent, out) {
       for (const span of ["colspan", "rowspan"]) if (el.hasAttribute(span)) target.setAttribute(span, el.getAttribute(span));
     }
     if (name === "ol" && el.hasAttribute("start")) target.setAttribute("start", el.getAttribute("start"));
-    // WeChat's own check reads a set width as a layout mistake unless it is
-    // marked as meant: here, a table that scrolls sideways in its wrapper.
-    // The check looks at the wrapper for the cells and at the table for itself.
     if (name === "table" && declarations.some((declaration) => declaration.startsWith("min-width"))) {
       out.setAttribute("data-ignore-width", "");
       target.setAttribute("data-ignore-width", "");
@@ -721,7 +590,6 @@ function build(el, parent, out) {
     if (node.nodeType === Node.ELEMENT_NODE) {
       build(node, next, target);
     } else if (node.nodeType === Node.TEXT_NODE) {
-      // White space between blocks is formatting, not content.
       if (blockChildren && !preformatted && !node.data.trim()) continue;
       appendText(target, node.data, mode, tabSize);
     }
@@ -732,11 +600,9 @@ function build(el, parent, out) {
   if (target !== out && !INLINE_TAGS.has(name) && !TEXT_BLOCKS.has(name)) wrapLines(target, LINE_HOLDERS.has(name));
 }
 
-/** Remove what ended up empty (wrappers of removed controls, blank paragraphs). */
 function prune(el) {
   for (const child of [...el.children]) prune(child);
   if (!INLINE_TAGS.has(el.localName)) {
-    // Spaces at the edges of a block are formatting (no-break spaces stay).
     const first = el.firstChild;
     if (first?.nodeType === Node.TEXT_NODE) first.data = first.data.replace(/^[ \t\n]+/, "");
     const last = el.lastChild;
@@ -749,7 +615,6 @@ function prune(el) {
 
 const BLOCKS = new Set(["blockquote", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "li", "p", "pre", "section", "table", "tr"]);
 
-/** The article as plain text, one block per line. */
 function plainText(root) {
   let text = "";
   const walk = (node) => {
@@ -758,7 +623,6 @@ function plainText(root) {
       return;
     }
     if (node.localName === "br") text += "\n";
-    // A cell's line (wrapLines()) is not a line of its own in a row of text.
     const cellLine = node.localName === "section" && ["td", "th"].includes(node.parentElement?.localName);
     const block = BLOCKS.has(node.localName) && !cellLine;
     if (block && text && !text.endsWith("\n")) text += "\n";
@@ -770,16 +634,6 @@ function plainText(root) {
   return text.replace(/\n{3,}/g, "\n\n").trim();
 }
 
-/**
- * Convert the article body.
- *
- * @param {Element} prose  the page's .prose element (left untouched)
- * @param {object} options strings (words written into the article), baseURL
- *   (the site's public address, for links to its own pages), slug (file name
- *   stem for diagrams)
- * @returns {{ html: string, text: string, uploads: object[], notes: object }}
- *   uploads lists the files the author adds by hand, in article order.
- */
 export function convert(prose, { strings, baseURL = "", slug = "post" }) {
   const ctx = {
     strings,
@@ -791,10 +645,6 @@ export function convert(prose, { strings, baseURL = "", slug = "post" }) {
 
   const copy = prose.cloneNode(true);
   copy.dataset.wechat = "";
-  // Pele picks a diagram's layout from the width it is drawn in (a timeline
-  // turns vertical in a narrow column), so each diagram is drawn for WeChat
-  // at the width it has on the page. A diagram in a hidden panel has none:
-  // it gets the article's.
   const figures = prose.querySelectorAll(".pele-figure");
   for (const [i, figure] of copy.querySelectorAll(".pele-figure").entries()) {
     figure.dataset.wxWidth = String(figures[i]?.clientWidth || prose.clientWidth);
@@ -807,7 +657,6 @@ export function convert(prose, { strings, baseURL = "", slug = "post" }) {
   document.body.append(stage);
   const holder = document.createElement("div");
   try {
-    // Every inherited value WeChat does not already give is written on the root.
     const outside = Object.fromEntries(INHERITED.map((property) => [property, WECHAT_ROOT[property] ?? null]));
     build(copy, { values: outside, root: true, block: true }, holder);
   } finally {

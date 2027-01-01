@@ -1,17 +1,9 @@
-{{- /*
-  Section and term pages.
-  Blog sections (mainSections) and terms: archive grouped by year, one line per post.
-  Other sections: plain list of child pages.
-*/ -}}
 {{ define "main" }}
 {{- if eq .Kind "term" }}
-  {{- /* Tell tools/protect/seal.mjs how many public posts this term lists; terms
-       with none are removed after sealing so private tags never surface. */}}
   {{- if where .Pages "Params.protected.enabled" true }}
 <span hidden data-icy-term-public="{{ len (where .Pages "Params.protected.enabled" "!=" true) }}"></span>
   {{- end }}
 {{- end }}
-{{- /* The archive and its pager (func/archive.html; head.html reads the pager too). */}}
 {{- $archive := partial "func/archive.html" . }}
 {{- $isArchive := $archive.archive }}
 <header class="page-heading">
@@ -20,7 +12,6 @@
   <p class="page-lede">{{ . }}</p>
   {{- else }}
     {{- if $isArchive }}
-  {{- /* Protected posts are not counted, as on the tag index. */}}
   <p class="page-lede">{{ T "postTotal" (len (where .RegularPagesRecursive "Params.protected.enabled" "!=" true)) }}</p>
     {{- end }}
   {{- end }}

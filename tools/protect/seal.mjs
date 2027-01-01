@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * Seal password-protected posts in a built Hugo site (Node.js standard library only).
- *
- *   node themes/hugo-theme-icy/tools/protect/seal.mjs public
- *   node themes/hugo-theme-icy/tools/protect/seal.mjs public --dry-run
- *
- * For every page carrying the theme's build markers
- * (#icy-protected-build, #icy-protected-source):
- *   1. encrypt the content HTML and every file of the page bundle into
- *      protected-content.plb (PBKDF2-SHA-256 600k + AES-256-GCM, the page
- *      route bound as additional authenticated data);
- *   2. delete the plaintext files and replace the markers with a public
- *      config (#icy-protected-config);
- * then remove term pages (and their feeds) that list nothing but protected
- * posts, and refuse to finish if any remaining file still links to them.
- *
- * Run tools/protect/verify.mjs afterwards. Running seal twice is harmless:
- * sealed pages carry no markers and are skipped.
- */
 import { createCipheriv, createHash, pbkdf2Sync, randomBytes, randomUUID } from "node:crypto";
 import { promises as fs, realpathSync } from "node:fs";
 import path from "node:path";
@@ -72,9 +53,6 @@ export function routeToDirectory(site, route) {
   return directory;
 }
 
-// Hugo writes a bundle to <site>/<path> even when baseURL adds a subpath such
-// as https://example.com/blog/, while the page route keeps that subpath. Split
-// the two: the prefix only has to match from page to page.
 function routePrefix(site, file, route) {
   const rel = posix(path.relative(site, path.dirname(file)));
   const tail = rel ? `/${rel}/` : "/";
@@ -97,18 +75,11 @@ function normalizeText(value) {
   return value.replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => ENTITIES.get(entity)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-// A long enough run of plain text is effectively unique: if it shows up in a
-// public file, the sealing step missed a copy of the protected body.
 function plaintextExcerpt(html) {
   const text = normalizeText(html);
   return text.length >= 120 ? text.slice(0, 120) : null;
 }
 
-/**
- * Whether the module at metaUrl is the script Node was started with. Paths
- * are compared as real file paths, so spaces, non-ASCII names, symlinked
- * checkouts and drive-letter case never turn a run into a silent no-op.
- */
 export function isMainModule(metaUrl) {
   if (!process.argv[1]) return false;
   const real = (file) => {
@@ -227,10 +198,6 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     pages.push({ file, markers });
   }
 
-  // Every file in a protected page's directory, by URL. On a multilingual site
-  // Hugo publishes a bundle's resources once, under the first language's
-  // route, and the translations link there: a translation's payload must
-  // carry the files its content references from the other directories too.
   const owned = new Map();
   for (const page of pages) {
     const { route } = page.markers.config;
@@ -260,8 +227,6 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
   }
   const references = (text, url) => text.includes(url) || text.includes(decodeURI(url));
 
-  // A public page using one of those files would break once the plaintext is
-  // gone (e.g. only one translation is protected): refuse instead.
   const protectedIndexes = new Set(pages.map((p) => p.file));
   if (owned.size) {
     for (const file of (await walk(site)).filter((f) => path.basename(f) === "index.html" && !protectedIndexes.has(f))) {
@@ -275,13 +240,11 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     }
   }
 
-  // Encrypt every owned asset ONCE (shared across translations without duplication).
   for (const entry of owned.values()) {
     entry.enc = encryptAsset(entry);
     entry.blobUrl = entry.ownerRoute + entry.enc.blobName;
   }
 
-  // Encrypt every page's lightweight content payload before deleting plaintext.
   const sealed = [];
   for (const page of pages) {
     const { file, markers, directory } = page;
@@ -317,7 +280,6 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     }
   }
 
-  // Term pages that list only protected posts reveal private tags: remove them.
   const removed = [];
   for (const route of new Set(sealed.flatMap((p) => p.termRoutes))) {
     const directory = routeToDirectory(site, stripRoutePrefix(route, prefix));
@@ -326,7 +288,7 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     try {
       html = await fs.readFile(index, "utf8");
     } catch {
-      continue; // already removed by an earlier run
+      continue;
     }
     const marker = html.match(TERM_MARKER);
     if (!marker) throw new Error(`term page ${route} lacks its public-count marker (theme templates out of date?)`);
@@ -349,8 +311,6 @@ export async function seal(siteDirectory, { dryRun = false } = {}) {
     }
   }
 
-  // Last line of defence: nothing public may still carry build markers or a
-  // copy of the protected body after sealing.
   if (!dryRun) {
     const excerpts = sealed.filter((page) => page.plaintext).map(({ route, plaintext }) => ({ route, plaintext }));
     for (const file of (await walk(site)).filter((f) => [".html", ".json", ".xml"].includes(path.extname(f).toLowerCase()))) {

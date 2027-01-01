@@ -1,37 +1,67 @@
-/**
- * What the two halves of a page change share (page-leave.js on the page being
- * left, page-reveal.js on the one that opens): the words of a link or a
- * heading, where each character is drawn, and spans around single lines, so
- * each line moves on its own when a one-line row becomes a two-line title.
- */
-
 const MAX_PIECES = 6;
+const ORIGIN_KEY = "icy:origin";
+const MAX_ORIGINS = 30;
 
 export const pathOf = (url) => new URL(url, location.href).pathname;
 export const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** [left, top, right, bottom] in the window. */
 const sides = (rect) => [rect.left, rect.top, rect.right, rect.bottom].map((n) => Math.round(n * 100) / 100);
 export const boxOf = (el) => sides(el.getBoundingClientRect());
 export const onScreen = ([left, top, right, bottom]) => right > left && bottom > 0 && top < innerHeight;
 
-/** Puts back what page-reveal.js named, for a page left before it has settled. */
+function readOrigins() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(ORIGIN_KEY) || "null");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+export function rememberLink(fromPath, toPath, index) {
+  try {
+    const map = readOrigins();
+    const pair = `${fromPath}\0${toPath}`;
+    delete map[pair];
+    map[pair] = index;
+    const keys = Object.keys(map);
+    while (keys.length > MAX_ORIGINS) delete map[keys.shift()];
+    sessionStorage.setItem(ORIGIN_KEY, JSON.stringify(map));
+  } catch {
+  }
+}
+
+export function findMainLink(pathname, expectedText = null) {
+  const matches = [...document.querySelectorAll("main a[href]")].filter((a) => pathOf(a.href) === pathname);
+  const remembered = readOrigins()[`${location.pathname}\0${pathname}`];
+  if (Number.isInteger(remembered)) {
+    if (remembered < 0) return null;
+    const link = matches[remembered];
+    if (!link || !onScreen(boxOf(link))) return null;
+    const words = linkWords(link);
+    return expectedText === null || words.text === expectedText ? { link, words } : null;
+  }
+  for (const link of matches) {
+    if (!onScreen(boxOf(link))) continue;
+    const words = linkWords(link);
+    if (expectedText === null || words.text === expectedText) return { link, words };
+  }
+  return null;
+}
+
 export const opening = { settle() {} };
 
-/** Name an element for the transition; returns how to take the name back. */
 export function name(el, value) {
   el.style.viewTransitionName = value;
   return () => { el.style.viewTransitionName = ""; };
 }
 
-/** The page title's own words: the heading's first text, without status flags. */
 export function titleWords() {
   const h1 = document.querySelector("main h1:not(.visually-hidden)");
   const text = [...(h1?.childNodes ?? [])].find((node) => node.nodeType === 3 && node.data.trim());
   return read(text ? [text] : []);
 }
 
-/** A link's words: search highlights joined, a tag's "#" and count left out. */
 export function linkWords(link) {
   const walker = document.createTreeWalker(link.querySelector(".term-name") ?? link, NodeFilter.SHOW_TEXT);
   const nodes = [];
@@ -57,7 +87,6 @@ function read(nodes, skip = /\s/) {
   return { chars, text: chars.map(({ char }) => char).join(""), boxes: chars.map(({ box }) => box) };
 }
 
-/** Indexes at which the text continues on a new line. */
 export function lineStarts(boxes) {
   let last = null;
   return boxes.flatMap((box, i) => {
@@ -68,7 +97,6 @@ export function lineStarts(boxes) {
   });
 }
 
-/** The box around characters [from, to). */
 export function around(boxes, from, to) {
   const drawn = boxes.slice(from, to).filter(Boolean);
   return drawn.length
@@ -76,19 +104,13 @@ export function around(boxes, from, to) {
     : null;
 }
 
-/**
- * A named span (title-1, title-2…) around each piece of the words, cut at
- * `cuts` and where a highlight begins or ends. Returns { pieces, undo }, or
- * null when there are too many.
- */
 export function wrap({ chars }, cuts) {
   const pieces = [];
   chars.forEach((c, i) => {
     if (!i || cuts.includes(i) || c.node !== chars[i - 1].node) pieces.push({ from: i, to: i });
-    if (c.char.trim()) pieces.at(-1).to = i + 1; // no trailing space
+    if (c.char.trim()) pieces.at(-1).to = i + 1;
   });
   if (!pieces.length || pieces.length > MAX_PIECES) return null;
-  // Last piece first: earlier offsets into a shared text node stay right.
   for (const [i, piece] of [...pieces.entries()].reverse()) {
     const range = document.createRange();
     range.setStart(chars[piece.from].node, chars[piece.from].at);

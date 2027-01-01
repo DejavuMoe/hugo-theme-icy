@@ -1,6 +1,3 @@
-/* Feature bundle "friends": shows a friend's description below its card when
-   there is no room above it in the window. Without JS it stays above. */
-
 function place(card) {
   const tip = card?.querySelector(".friend-description");
   if (!tip) return;

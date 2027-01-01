@@ -1,18 +1,3 @@
-/**
- * Table of contents: mark the current section in every [data-toc] list and
- * close the bottom sheet after a jump, or when the window grows wide enough
- * for the rail. Both TOC presentations already work
- * without this script.
- *
- * The current section is the last heading whose top has passed a reading
- * line ~25% down the viewport. Recomputed at most once per animation frame
- * while scrolling (passive listener + rAF): a binary search over the
- * headings in document order, so O(log n) layout reads with no writes in
- * between, and it stays correct across long jumps (anchor links, Home/End)
- * where intersection notifications can be skipped. In the rail one marker
- * runs from section to section. The open sheet closes when the page is left
- * (popover-layout.js).
- */
 import { closeWithInvoker } from "./popover-layout.js";
 import { rafThrottle, safeDecode } from "./dom.js";
 import { kit } from "./motion-kit.js";
@@ -23,7 +8,7 @@ export function initToc() {
   const tocs = [...document.querySelectorAll("[data-toc]")];
   if (!tocs.length) return;
 
-  const links = new Map(); // id -> [a, a]
+  const links = new Map();
   for (const toc of tocs) {
     for (const a of toc.querySelectorAll('a[href^="#"]')) {
       const id = safeDecode(a.hash.slice(1));
@@ -55,7 +40,6 @@ export function initToc() {
     else change();
   };
 
-  // Scroll the rail itself (never the page) so the current item stays visible.
   const keepVisibleInRail = (id) => {
     if (!rail || rail.scrollHeight <= rail.clientHeight) return;
     const link = inRail(id);
@@ -67,8 +51,6 @@ export function initToc() {
     }
   };
 
-  // The last heading at or above the line. A heading without a box (in a
-  // closed <details>) has no position: the next one with a box stands in.
   const recompute = () => {
     const line = window.innerHeight * READING_LINE;
     let lo = 0;
@@ -94,8 +76,6 @@ export function initToc() {
   window.addEventListener("resize", schedule, { passive: true });
   schedule();
 
-  // Close the sheet after choosing a section; on opening, bring the current
-  // section into view inside the sheet (never scrolling the page).
   const sheet = document.getElementById("toc-sheet");
   const fab = document.querySelector(".toc-fab");
   if (sheet && fab) closeWithInvoker(sheet, fab);

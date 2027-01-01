@@ -1,25 +1,3 @@
-/*
- * WeChat Official Account export (local preview only; layouts/_partials/wechat.html).
- *
- * Two parts:
- *   1. The article restyled for WeChat. wechat-convert.js lays a copy of the
- *      article out in .wechat-stage and writes every computed style inline,
- *      so the rules under .prose[data-wechat] are the WeChat look: change
- *      them (or override them in a site's own CSS) to change what is copied.
- *      WeChat keeps no pseudo-elements, positioning, gradients or shadows;
- *      whatever the theme draws with those is redrawn here with borders and
- *      plain backgrounds. The wx-* elements are written by the converter.
- *      WeChat's rules for editor content also apply: no line-height below
- *      the font size, no width set in px outside a scrolling box, and no
- *      font-family (the converter never copies one).
- *   2. The panel itself.
- */
-
-/* ---- 1. The article, as WeChat keeps it ---- */
-
-/* Off screen, in the light scheme: WeChat articles are written for a white
-   ground and its own dark mode recolors them. 343px is WeChat's text column
-   on a phone. */
 .wechat-stage {
   position: absolute;
   inset-block-start: 0;
@@ -32,7 +10,6 @@
 }
 
 .prose[data-wechat] {
-  /* WeChat's own text is 17px; 16px keeps the theme's proportions on a phone. */
   font-size: 1rem;
   line-height: 1.8;
 
@@ -40,12 +17,10 @@
   & h3 { font-size: 1.125em; }
   & :is(h4, h5, h6) { font-size: 1em; }
 
-  /* Tight, but never below the font size: WeChat reads that as overlapping lines. */
   & sup {
     line-height: 1;
   }
 
-  /* Links work only inside WeChat: the others are text with a number. */
   & .wx-link,
   & .footnote-ref {
     color: var(--color-accent);
@@ -57,7 +32,6 @@
     color: var(--color-accent);
   }
 
-  /* The highlighter pen as one flat stroke. */
   & mark {
     margin-inline: 0;
     padding: 0.05em 0.2em;
@@ -66,7 +40,6 @@
     background-color: oklch(90% 0.13 95 / 0.7);
   }
 
-  /* A border instead of the rounded bar. */
   & > blockquote,
   & > .quote blockquote {
     padding-inline-start: 1em;
@@ -81,14 +54,10 @@
     margin-block: 2.5em;
   }
 
-  /* ---- Task lists ---- */
   & .wx-task-item {
     list-style: none;
   }
 
-  /* A border around a small tick, plain inline with no size of its own: the
-     editor is known to keep these styles as written. The margins hang it in
-     the list's indent. */
   & .wx-task {
     margin-inline: -2.2em 0.7em;
     padding-inline: 0.2em;
@@ -107,7 +76,6 @@
     }
   }
 
-  /* ---- Code ---- */
   & .wx-code-label {
     padding: 0.55em 1.25em;
     border-block-end: var(--rule);
@@ -126,19 +94,15 @@
     font-size: inherit;
   }
 
-  /* Line numbers as plain inline text, like the task box; the converter
-     pads them to one width. */
   & :is(.ln, .lnt) {
     display: inline;
     text-align: inherit;
   }
 
-  /* One surface per block: translucent surfaces would add up. */
   & .code-block .highlight {
     background-color: transparent;
   }
 
-  /* ---- Files to upload ---- */
   & .wx-placeholder {
     padding: 0.9em 1em;
     border: 1px dashed var(--color-text-faint);
@@ -169,7 +133,6 @@
     font-size: 0.875em;
   }
 
-  /* A playlist is its label and one line per track, without the card. */
   & .playlist {
     overflow: visible;
     border: 0;
@@ -185,7 +148,6 @@
     border: 0;
   }
 
-  /* A gallery is one image under another. */
   & .gallery-grid {
     display: block;
 
@@ -198,8 +160,6 @@
     margin-block-start: 0.5em;
   }
 
-  /* ---- Tabs and details, opened up ---- */
-  /* :not([hidden]) outweighs the theme's slimmer padding around a lone code block. */
   & .tabs .tabs-panel:not([hidden]) {
     padding: var(--space-4);
 
@@ -214,7 +174,6 @@
     font-weight: var(--weight-medium);
   }
 
-  /* Every block is open here: the plain hairline, not the "open" one. */
   & .details {
     border-color: var(--color-rule);
   }
@@ -228,7 +187,6 @@
     padding-inline: var(--space-4);
   }
 
-  /* ---- Repository cards ---- */
   & .repo-grid {
     display: block;
 
@@ -254,12 +212,10 @@
     white-space: normal;
   }
 
-  /* ---- Keys and readings ---- */
   & kbd.kbd {
     display: inline;
   }
 
-  /* Each key is plain inline too, like the task box. */
   & kbd.kbd > kbd {
     display: inline;
     box-shadow: none;
@@ -274,7 +230,6 @@
     font-size: 0.8em;
   }
 
-  /* ---- Footnotes and references ---- */
   & .footnotes {
     margin-block-start: 2.5em;
     padding-block-start: 0;
@@ -283,7 +238,6 @@
       content: none;
     }
 
-    /* The short rule above the notes, as a real line. */
     & hr {
       display: block;
       inline-size: 3rem;
@@ -318,7 +272,6 @@
     color: var(--color-accent);
   }
 
-  /* The link's text, a shade stronger than its address. */
   & .wx-reference-title {
     color: var(--color-text);
     font-weight: var(--weight-medium);
@@ -329,8 +282,6 @@
     word-break: break-all;
   }
 }
-
-/* ---- 2. The panel ---- */
 
 .wechat {
   --wechat-ground: #fff;
@@ -353,8 +304,6 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  /* The panel takes the focus when it opens: it fills the window, so a ring
-     around it says nothing. */
   &:focus-visible {
     outline: none;
   }
@@ -391,7 +340,6 @@ html:has(.wechat[open]) {
   }
 }
 
-/* A switch: the pressed choice is a raised chip. */
 .wechat-switch {
   display: flex;
   padding: 3px;
@@ -457,7 +405,6 @@ html:has(.wechat[open]) {
     display: none;
   }
 
-  /* The three labels in one cell: only the first shows. */
   & .wechat-copy-label {
     display: inline-grid;
     justify-items: center;
@@ -514,8 +461,6 @@ html:has(.wechat[open]) {
   min-block-size: 0;
 }
 
-/* wechat.js shows the sheet smaller when the window is narrower than the
-   screen it stands for, so the preview never needs to scroll sideways. */
 .wechat-preview {
   display: flex;
   flex-direction: column;
@@ -526,7 +471,6 @@ html:has(.wechat[open]) {
   overflow: hidden;
 }
 
-/* WeChat's text column on the screen being shown. */
 .wechat-width {
   flex: none;
   color: var(--color-text-faint);
@@ -534,8 +478,6 @@ html:has(.wechat[open]) {
   text-align: center;
 }
 
-/* A sheet as wide as the screen shown (set by wechat.js), on WeChat's own
-   ground, white or #191919. */
 .wechat-device {
   box-sizing: content-box;
   flex: 1 1 auto;
@@ -596,8 +538,6 @@ html:has(.wechat[open]) {
   }
 }
 
-/* The thumbnail sits on WeChat's ground, so a diagram shows as it will read
-   in the mode being previewed. */
 .wechat-upload-thumb {
   display: grid;
   place-items: center;
@@ -690,7 +630,6 @@ html:has(.wechat[open]) {
   font-weight: var(--weight-medium);
 }
 
-/* Narrow windows: the preview, then the lists, in one scrolling column. */
 @media (max-width: 52rem) {
   .wechat-bar {
     flex-wrap: wrap;
@@ -699,7 +638,6 @@ html:has(.wechat[open]) {
     padding-inline: var(--space-4) var(--space-2);
   }
 
-  /* Two short rows on a phone: the title and the button drop their icons. */
   .wechat-title .icon,
   .wechat-copy .wechat-copy-idle {
     display: none;
@@ -713,7 +651,6 @@ html:has(.wechat[open]) {
     padding-inline: var(--space-3);
   }
 
-  /* The scheme switch keeps its icons; the words stay for screen readers. */
   .wechat-schemes button {
     & span {
       position: absolute;
@@ -734,7 +671,6 @@ html:has(.wechat[open]) {
     padding: var(--space-4);
   }
 
-  /* As tall on screen whatever the sheet's scale (--wechat-zoom, from wechat.js). */
   .wechat-device {
     flex: none;
     block-size: calc(70dvb / var(--wechat-zoom, 1));

@@ -1,8 +1,3 @@
-{{- /*
-  Video player. Ships <video controls> (works without JS); video.js replaces
-  the native controls with the theme's bar: play, seek, time, mute, fullscreen.
-  Params (dict): page, src, poster, title, ratio, preload, autoplay, loop, muted, position.
-*/ -}}
 {{- $page := .page }}
 {{- range slice "controls" "video" }}{{ partial "assets/use.html" (dict "page" $page "feature" .) }}{{ end }}
 {{- $video := partial "func/resolve-media.html" (dict "page" $page "src" .src "kind" "video" "label" "video shortcode" "position" .position) }}
@@ -13,7 +8,6 @@
   {{- $poster := partial "func/resolve-media.html" (dict "page" $page "src" . "label" "video shortcode" "position" $.position) }}
   {{- $posterURL = $poster.url }}
   {{- with $poster.resource }}
-    {{- /* Posters become WebP (the same picture, a smaller file); larger than 1600px they are scaled down too. */}}
     {{- if and (eq .ResourceType "image") (in (partialCached "func/raster-types.html" "raster") .MediaType.SubType) }}
       {{- if gt .Width 1600 }}
         {{- $posterURL = (.Resize "1600x webp q80").RelPermalink }}
@@ -30,8 +24,6 @@
 {{- $title := .title }}
 {{- $ratioValue := (partial "func/ratio.html" (dict "ratio" $ratio "error" "video shortcode" "position" .position)).value }}
 
-{{- /* Without an explicit ratio, video.js adopts the file's own proportions once
-     its metadata loads (16:9 or the poster's ratio until then). */}}
 <figure class="video-player" data-video-player {{- if .ratio }} data-ratio-fixed{{ end }} style="--ratio: {{ $ratio | safeCSS }}; --ratio-value: {{ printf "%.4f" $ratioValue | safeCSS }}">
   <div class="video-frame">
     <video class="media-native" src="{{ $video.url }}" controls playsinline preload="{{ .preload }}"
@@ -69,4 +61,4 @@
   <figcaption>{{ . }}</figcaption>
   {{- end }}
 </figure>
-{{- /* chomp trailing newline */ -}}
+{{- "" -}}

@@ -1,11 +1,3 @@
-/**
- * Pele diagrams: mount every ```pele code block. The vendored library
- * (window.pele, ~680 KB) is loaded only when the first diagram comes within
- * a screen of the viewport; each diagram is drawn as it gets near. The
- * diagram source stays in the page as the fallback: without JavaScript, when
- * the library fails to load, when a diagram has a syntax error, and in print
- * before a diagram has been drawn, the source is shown as code.
- */
 import { claim } from "./content-ready.js";
 import { loadVendor } from "./vendor.js";
 import { yieldToMain } from "./dom.js";
@@ -13,8 +5,6 @@ import { yieldToMain } from "./dom.js";
 const MARGIN = "100% 0px";
 
 let observer;
-// Diagrams render one after another, yielding between them, so several
-// coming into view together never make one long task.
 let queue = Promise.resolve();
 
 async function render(figure) {

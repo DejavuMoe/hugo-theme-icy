@@ -1,5 +1,3 @@
-/* Minimal, zero-specificity reset. Targets specific elements, not `*` blanket overrides. */
-
 :where(*, *::before, *::after) {
   box-sizing: border-box;
 }
@@ -38,7 +36,6 @@
   display: none !important;
 }
 
-/* Native control chrome the theme always restyles. */
 :where(button, input, select, textarea) {
   margin: 0;
 }

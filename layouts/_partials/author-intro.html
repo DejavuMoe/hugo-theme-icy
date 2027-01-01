@@ -1,8 +1,3 @@
-{{- /* Compact intro for the home page: avatar, a title and a short bio,
-     social links. The title and bio default to params.author.name / .bio;
-     params.home.title / .bio replace them (e.g. a project site whose intro
-     describes the project, while the author stays the © holder). Every part
-     is optional. */ -}}
 {{- $author := site.Params.author | default dict }}
 {{- $home := site.Params.home | default dict }}
 {{- $title := $home.title | default $author.name | default site.Title }}

@@ -1,13 +1,3 @@
-/**
- * Lite YouTube embeds. Nothing is requested from YouTube until the reader
- * clicks the poster. Then the youtube-nocookie.com player replaces the poster
- * at once while a reachability probe runs beside it: if YouTube cannot be
- * reached, the poster comes back with a message offering Retry and a direct
- * link (the poster link itself also works without JS). Repeated clicks or
- * Retry presses never start a second load.
- * Starting a video claims media focus; when another player claims it, the
- * embed is paused through the IFrame API's postMessage interface.
- */
 import { claimMediaFocus, onMediaFocus } from "./media-focus.js";
 import { claim } from "./content-ready.js";
 
@@ -15,7 +5,7 @@ const ORIGIN = "https://www.youtube-nocookie.com";
 const PROBE_URL = `${ORIGIN}/favicon.ico`;
 const PROBE_TIMEOUT_MS = 5000;
 
-let probe = null; // shared by every embed; a failed probe is forgotten so Retry probes again
+let probe = null;
 
 export function initYouTube(scope = document) {
   for (const root of claim(scope, "[data-youtube]", "youtube")) setup(root);
@@ -46,7 +36,7 @@ function setup(root) {
   const retry = root.querySelector("[data-youtube-retry]");
   if (!frame || !poster) return;
   let iframe = null;
-  let pending = null; // the load in progress
+  let pending = null;
 
   const start = async () => {
     root.classList.add("is-loading");
@@ -60,8 +50,6 @@ function setup(root) {
     next.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     next.allowFullscreen = true;
     next.referrerPolicy = "strict-origin-when-cross-origin";
-    // Mount immediately so clicks start loading without waiting on the probe;
-    // run the reachability probe in parallel and fall back if unreachable.
     poster.replaceWith(next);
     iframe = next;
     root.classList.add("is-playing");

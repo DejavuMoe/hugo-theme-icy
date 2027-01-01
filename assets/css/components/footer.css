@@ -1,17 +1,3 @@
-/*
- * Site footer: centred lines, quiet throughout.
- *
- *            Privacy · Copyright · Changelog · Contact
- *                      © 2019–2026 Dejavu Moe
- *                      Powered by Hugo & Icy
- *                          Hosted on V.PS
- *
- * Size steps down line by line: the footer menu (14px, muted) with the
- * article-meta dot between links; the © line (13.5px); "Powered by" and
- * the credit (12px), each on its own line. Hugo, the theme name and the host logo
- * are shown in the heading colour. No rule, no card.
- */
-
 .site-footer {
   display: grid;
   justify-items: center;
@@ -28,7 +14,6 @@
   }
 }
 
-/* Footer menu: the same small faint dot as the article metadata. */
 .footer-nav ul {
   display: flex;
   flex-wrap: wrap;
@@ -54,7 +39,6 @@
   }
 }
 
-/* Colophon: one fact per line. */
 .footer-colophon {
   display: grid;
   justify-items: center;
@@ -76,8 +60,6 @@
   line-height: 1.25rem;
 }
 
-/* Underlined, not only colored: the links must stand out from the faint
-   line around them without relying on color (WCAG 1.4.1). */
 .footer-powered a,
 .footer-credit a {
   color: var(--color-heading);
@@ -94,17 +76,12 @@
   margin-inline-start: 0.35em;
 }
 
-/* The logo is all capitals: size it to the cap height of the text beside it
-   and sit it on the baseline, so it reads as one more word. */
 .footer-credit-logo {
   inline-size: auto;
   block-size: 0.72em;
   vertical-align: baseline;
 }
 
-/* Phones: leave room under the last line for the floating buttons, and set
-   the menu a step smaller with tighter dots so five links stay on one line
-   down to a 360px screen. */
 @media (width < 40rem) {
   .site-footer {
     padding-block-end: calc(var(--space-7) + 2.75rem);

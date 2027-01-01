@@ -1,8 +1,5 @@
-/* Element defaults. Never set a root font-size: OS text scaling must win. */
-
 html {
   scrollbar-gutter: stable;
-  /* Quiet scrollbar colors, inherited by every scroller. */
   scrollbar-color: var(--color-scrollbar) transparent;
   scroll-padding-block-start: var(--space-6);
   hanging-punctuation: first allow-end last;
@@ -10,7 +7,6 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Thin scrollbars on every scroller (scrollbar-width is not inherited). */
 :where(*) {
   scrollbar-width: thin;
 }
@@ -34,8 +30,6 @@ body {
   font-synthesis-weight: none;
 }
 
-/* CJK refinements (progressive): auto spacing between CJK and Latin, trimmed
-   leading punctuation, and no word-breaking inside CJK titles. */
 :lang(zh),
 :lang(ja) {
   text-autospace: normal;
@@ -54,15 +48,10 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* text-wrap-style (not the text-wrap shorthand): the shorthand would also
-   reset text-wrap-mode and undo an inherited `white-space: nowrap`. */
 :where(p, li, dd, figcaption, blockquote) {
   text-wrap-style: pretty;
 }
 
-/* Chinese and Japanese text fills its lines. Safari's `pretty` rebalances
-   the whole paragraph (Chromium only the last lines), which leaves CJK body
-   text visibly ragged and short lists half-width on phones. */
 :where(p, li, dd, figcaption, blockquote):lang(zh),
 :where(p, li, dd, figcaption, blockquote):lang(ja) {
   text-wrap-style: auto;
@@ -172,8 +161,6 @@ body {
   }
 }
 
-/* Inline SVG icons (partial "icon.html"). In the base layer so components can
-   resize or swap them. */
 .icon {
   display: inline-block;
   flex-shrink: 0;

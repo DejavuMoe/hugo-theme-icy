@@ -1,4 +1,3 @@
-{{- /* Article metadata, items joined by a small middle dot (drawn in CSS). Nothing is written when every item is off. */ -}}
 {{- $article := site.Params.article | default dict }}
 {{- $date := not .Date.IsZero }}
 {{- $reading := ne $article.readingTime false }}

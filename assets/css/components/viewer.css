@@ -1,11 +1,3 @@
-/*
- * Image viewer (native <dialog>, top layer). Always dark so photos read true
- * in either color scheme. The ground is the dialog itself, not ::backdrop, so
- * it can fade while the photo travels (viewer-motion.js); --viewer-dim thins
- * it during a drag. A closing dialog leaves the top layer at once in browsers
- * without `overlay`: its z-index keeps it above the page until it is gone.
- */
-
 .viewer {
   position: fixed;
   z-index: 100;
@@ -65,7 +57,6 @@ html:has(.viewer[open]) {
   }
 }
 
-/* The photo that passes by as another takes its place. */
 .viewer-ghost {
   position: fixed;
   max-inline-size: none;
@@ -89,8 +80,6 @@ html:has(.viewer[open]) {
   }
 }
 
-/* A Live Photo fills the stage like .viewer-image: the still's proportions,
-   as large as the stage allows, never above the still's own width. */
 .viewer-live:not([hidden]) {
   display: grid;
   place-items: center;
@@ -167,7 +156,6 @@ html:has(.viewer[open]) {
   }
 }
 
-/* The close button's form takes no box of its own. */
 .viewer-close-form {
   display: contents;
 }
@@ -186,7 +174,6 @@ html:has(.viewer[open]) {
 .viewer-prev { inset-inline-start: var(--space-4); }
 .viewer-next { inset-inline-end: var(--space-4); }
 
-/* Touch screens swipe; hide the side arrows when there is no fine pointer. */
 @media (pointer: coarse) {
   .viewer-prev,
   .viewer-next {
@@ -198,7 +185,6 @@ html:has(.viewer[open]) {
   display: none;
 }
 
-/* --viewer-time is set by viewer-motion.js: shorter from the keyboard. */
 .viewer {
   transition-duration: var(--viewer-time, var(--duration-page));
   transition-property: background-color, display, overlay;
@@ -235,7 +221,6 @@ html:has(.viewer[open]) {
   }
 }
 
-/* Fine pointers get side arrows; keep them clear of the photo. */
 @media (pointer: fine) {
   .viewer:not([data-single]) .viewer-stage {
     padding-inline: 4.5rem;

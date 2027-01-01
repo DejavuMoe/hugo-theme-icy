@@ -1,2 +1,1 @@
-/* Feature bundle "code" — loaded only on pages that register it (see layouts/_partials/assets/registry.html). */
 @import "../components/syntax.css" layer(components);

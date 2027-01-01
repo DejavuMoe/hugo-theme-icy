@@ -1,12 +1,3 @@
-/**
- * Footnote previews. Hovering (fine pointers) or focusing a footnote
- * reference shows the note beside it; the pointer can move into the preview
- * (to select text or follow a link). Escape, leaving or activating the
- * reference closes it; while open, the preview describes its reference
- * (aria-describedby). The reference still jumps to the note when activated,
- * and touch taps keep that default, so the footnotes list remains the
- * canonical place. Browsers without popovers keep just the links.
- */
 import { claim } from "./content-ready.js";
 import { rafThrottle, safeDecode } from "./dom.js";
 import { placeNear } from "./floating.js";
@@ -15,7 +6,7 @@ const OPEN_DELAY_MS = 150;
 const CLOSE_DELAY_MS = 250;
 const PREVIEW_ID = "icy-footnote-preview";
 
-let attach = null; // binds one reference; set up once with the shared preview
+let attach = null;
 
 export function initFootnotes(root = document) {
   if (!("popover" in HTMLElement.prototype)) return;
@@ -91,7 +82,6 @@ function createPreview() {
     ref.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") scheduleHide(); });
     ref.addEventListener("focus", () => { if (ref.matches(":focus-visible")) show(ref); });
     ref.addEventListener("blur", scheduleHide);
-    // Jumping to the note: the preview would only cover it.
     ref.addEventListener("click", hide);
   };
 }

@@ -1,26 +1,23 @@
-/**
- * Brings in the motion script (assets/js/motion.js) when it is about to be
- * needed, so pages load without it: at the first sign of a reader, and before
- * the first paint when the page they came from has something to hand over.
- * A classic script in <head>: only a script inserted this early can hold the
- * first paint (`blocking="render"`, in every browser with page transitions).
- */
 import { KEY } from "../modules/motion-kit.js";
 
 const { motion, integrity } = document.currentScript.dataset;
 const signs = ["pointerdown", "pointermove", "keydown", "scroll"];
 const quiet = { capture: true, passive: true };
 
-function load() {
-  for (const sign of signs) removeEventListener(sign, load, quiet);
+function load(blocking = false) {
+  for (const sign of signs) removeEventListener(sign, onSign, quiet);
   const script = document.createElement("script");
   script.src = motion;
   if (integrity) {
     script.integrity = integrity;
     script.crossOrigin = "anonymous";
   }
-  script.blocking = "render";
-  // Offline for a moment: the next sign tries again.
+  if (blocking) {
+    script.blocking = "render";
+    script.fetchPriority = "high";
+  } else if (document.prerendering) {
+    script.fetchPriority = "low";
+  }
   script.onerror = () => {
     script.remove();
     listen();
@@ -28,15 +25,21 @@ function load() {
   document.head.append(script);
 }
 
+const onSign = () => load(false);
+
 function listen() {
-  for (const sign of signs) addEventListener(sign, load, quiet);
+  for (const sign of signs) addEventListener(sign, onSign, quiet);
 }
 
-let handedOver = document.prerendering;
+let handedOver = false;
 try {
-  handedOver ||= sessionStorage.getItem(KEY) !== null;
+  handedOver = sessionStorage.getItem(KEY) !== null;
 } catch {
-  // Storage blocked: nothing is ever handed over.
 }
-if (handedOver) load();
+const needsReveal =
+  handedOver &&
+  "onpageswap" in window &&
+  !matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (needsReveal) load(true);
+else if (document.prerendering) load(false);
 else listen();

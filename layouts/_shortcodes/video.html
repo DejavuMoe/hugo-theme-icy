@@ -1,12 +1,3 @@
-{{- /*
-  video — player for directly linked, browser-playable files (MP4, WebM, …).
-
-    {{< video src="clip.mp4" poster="poster.jpg" title="…" >}}
-
-  Params: src (required), poster, title (caption), ratio (e.g. 16/9; default
-  from the poster, else 16/9), preload (metadata|none|auto), autoplay, loop,
-  muted (true|false). autoplay implies muted (browsers only autoplay muted).
-*/ -}}
 {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "video" "allowed" (slice "src" "poster" "title" "ratio" "preload" "autoplay" "loop" "muted")) }}
 {{- if not (.Get "src") }}{{ errorf "video shortcode: src is required: %s" .Position }}{{ end }}
 {{- $flags := dict }}

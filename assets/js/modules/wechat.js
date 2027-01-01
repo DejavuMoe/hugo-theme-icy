@@ -1,17 +1,3 @@
-/**
- * WeChat Official Account export (local preview only).
- *
- * Under `hugo server`, with params.wechat.enable, opening an article with
- * #wechat in its address shows this panel: the article as the WeChat editor
- * will keep it (wechat-convert.js), previewed on a desktop, tablet or phone
- * screen and in WeChat's light or dark mode, a button that copies it, and
- * the list of files to upload by hand. Nothing here is built into a
- * published site.
- *
- * The dark preview runs mp-darkmode, the algorithm WeChat itself applies to
- * articles (it is not something an author can style), so what shows is what
- * readers in dark mode get.
- */
 import { GROUND } from "./wechat-color.js";
 import { convert } from "./wechat-convert.js";
 import { renderDiagram } from "./wechat-diagram.js";
@@ -20,18 +6,9 @@ import { vendorScripts } from "./vendor.js";
 const HASH = "#wechat";
 const FEEDBACK_MS = 2400;
 
-/**
- * Width of WeChat's text column, in px, on each preview screen. Desktop and
- * tablet are the widths WeChat's own layout check measures (677 and 585); the
- * phone is its third, a 375px screen, less the gutter on each side.
- */
 const GUTTER = 16;
 const COLUMNS = { desktop: 677, tablet: 585, phone: 375 - 2 * GUTTER };
 
-/**
- * The parts of WeChat's article stylesheet that reach pasted content, so the
- * preview shows a missing inline style the way WeChat would.
- */
 const WECHAT_CSS = `
 *{margin:0;padding:0}
 html{background:${GROUND.light}}
@@ -66,7 +43,6 @@ function previewDocument(html, scheme) {
   );
 }
 
-/** Run WeChat's dark mode conversion inside the preview document. */
 function darken(frame) {
   const doc = frame.contentDocument;
   const [vendor] = vendorScripts("wechat");
@@ -94,7 +70,6 @@ async function copyRich(html, text) {
       ]);
       return true;
     } catch {
-      // Fall through to the copy event.
     }
   }
   let done = false;
@@ -141,16 +116,10 @@ export function initWeChat() {
   let result = null;
   let view = "desktop";
   let scheme = "light";
-  let run = 0; // conversions started; a late diagram from an earlier one is dropped
+  let run = 0;
   let feedback = 0;
   const objectURLs = [];
 
-  /**
-   * Make the sheet as wide as the chosen screen: column, gutters and the
-   * scrollbar. In a window too narrow for it, the sheet is shown smaller
-   * (the label says how much) rather than cut off: the layout inside is
-   * still that of the full width.
-   */
   function sizeDevice() {
     const column = COLUMNS[view];
     device.style.zoom = "";
@@ -165,7 +134,6 @@ export function initWeChat() {
     device.style.setProperty("--wechat-zoom", String(scale));
     if (scale < 1) {
       device.style.zoom = String(scale);
-      // A scrollbar does not shrink with the sheet: give back what it takes.
       const short = page ? column + 2 * GUTTER - page.clientWidth : 0;
       if (short > 0) device.style.inlineSize = `${width + short}px`;
     }
@@ -269,8 +237,6 @@ export function initWeChat() {
   function open() {
     if (dialog.open) return;
     dialog.showModal();
-    // showModal() focuses the first button, which then shows a focus ring
-    // for no reason when the page was opened from the keyboard.
     dialog.focus();
     run += 1;
     release();
@@ -326,7 +292,6 @@ export function initWeChat() {
     if (dialog.open) sizeDevice();
   }).observe(preview);
 
-  // Back (or any other move) away from #wechat closes the panel.
   const sync = () => {
     if (location.hash === HASH) open();
     else if (dialog.open) dialog.close();

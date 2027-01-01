@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Translation keys (Node.js standard library only).
- *
- *   node tools/ci/i18n.mjs
- *
- * Every file in i18n/ must define the same keys as i18n/en.toml, with the same
- * shape (a plural table [key] with one/other… counts as one table key, since
- * languages have different plural forms). Fails (exit code 1) on a missing,
- * extra, duplicated or shape-mismatched key.
- */
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";

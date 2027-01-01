@@ -109,9 +109,7 @@ describe("protected post pipeline", () => {
 
       const report = await seal(site);
       assert.equal(report.sealed.length, 2);
-      // Content payloads are tiny (< 2 KB each), not 64 KB+ each.
       for (const page of report.sealed) assert.ok(page.bytes < 4096, `content payload too large: ${page.bytes}`);
-      // Only the owning English directory has the .plm blob; Chinese translation references it.
       const enFiles = await fs.readdir(enDir);
       const zhFiles = await fs.readdir(zhDir);
       assert.equal(enFiles.filter((f) => f.endsWith(".plm")).length, 1);
@@ -124,7 +122,6 @@ describe("protected post pipeline", () => {
 
   it("runs as a script from a path with spaces and non-ASCII characters", async () => {
     await withSite(async (site) => {
-      // A copy of the tools under an awkward path: the run must not turn into a silent no-op.
       const tools = path.join(site, "my site 站点", "protect");
       await fs.mkdir(tools, { recursive: true });
       const here = path.dirname(fileURLToPath(import.meta.url));

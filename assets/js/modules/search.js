@@ -1,23 +1,3 @@
-/**
- * Local full-text search — no third-party code, no external service.
- *
- * Two fingerprinted indexes built by Hugo (layouts/_partials/func/search-index.html):
- *   meta     titles, summaries, tags, dates, URLs — loaded immediately
- *   content  plain text of every entry — loaded at low priority when idle
- *            (or as soon as someone types), then normalised in slices that
- *            yield to the main thread
- *
- * Matching: NFKC-normalised, case-insensitive substring search, so CJK text
- * needs no word segmentation. Every term must match somewhere; title, tag,
- * summary and body hits are weighted; ties go to newer entries. The scan
- * runs in chunks and yields to the main thread; a newer query cancels an
- * older one. A query that only narrows the previous one (every earlier term
- * is part of a new term) filters the previous matches instead of the whole
- * index. Highlights map normalised matches back to the original text, so
- * full-width letters, ligatures and compatibility characters are marked
- * exactly. Results are built with DOM APIs only (no HTML strings); an entry
- * found again keeps its element and slides to its new place.
- */
 import { prefersReducedMotion, yieldToMain } from "./dom.js";
 import { FADE_MS, duration, token } from "./motion.js";
 
@@ -29,13 +9,8 @@ const WEIGHT = { title: 10, tag: 6, summary: 3, body: 1 };
 
 const normalize = (text) => (text ?? "").normalize("NFKC").toLowerCase();
 
-// A base character with its combining marks: the unit normalisation works on.
 const CLUSTER = /\P{M}\p{M}*|\p{M}+/gu;
 
-/**
- * Normalise source cluster by cluster until `stop` units are produced,
- * remembering for each normalised unit the source range it came from.
- */
 function fold(source, stop = Infinity) {
   let text = "";
   const from = [];
@@ -52,7 +27,6 @@ function fold(source, stop = Infinity) {
   return { text, from, to };
 }
 
-/** The first match of any term in source, as a source range, or null. */
 function locate(source, terms, stop) {
   const { text, from, to } = fold(source, stop);
   let best = null;
@@ -78,22 +52,18 @@ export function initSearch() {
   const text = form.dataset;
   const max = Number(text.max) || 20;
 
-  // [{ title, url, date, tags, summary, n: {title, tags, summary, meta}, body, nBody }]
-  // nBody is the very same string as body when normalising changes nothing.
   let entries = null;
-  let contentState = "idle"; // idle | loading | ready | failed
-  let corpus = 0; // bumped whenever bodies change; previous matches are only reused within one version
-  let previous = null; // { terms, matches, corpus }
+  let contentState = "idle";
+  let corpus = 0;
+  let previous = null;
   let generation = 0;
   let timer = 0;
 
   const setStatus = (message) => { status.textContent = message; };
 
-  // ---- Index loading ----
   const metaReady = fetchJSON(text.meta, text.metaIntegrity, "high").then((meta) => {
     entries = meta.map((m) => {
       const n = { title: normalize(m.t), tags: (m.g ?? []).map(normalize), summary: normalize(m.s) };
-      // Terms never contain a newline, so one joined string answers "anywhere in the metadata?".
       n.meta = [n.title, ...n.tags, n.summary].join("\n");
       return { title: m.t, url: m.u, date: m.d, tags: m.g ?? [], summary: m.s ?? "", n, body: "", nBody: "" };
     });
@@ -128,7 +98,6 @@ export function initSearch() {
   };
   ("requestIdleCallback" in window ? requestIdleCallback : (cb) => setTimeout(cb, 1500))(loadContent);
 
-  // ---- Matching ----
   const score = (entry, terms, phrase) => {
     let total = 0;
     for (const term of terms) {
@@ -146,7 +115,6 @@ export function initSearch() {
     if (!terms.length) return [];
     const phrase = normalize(query).trim();
     const version = corpus;
-    // Narrowing the last query: whatever matches now matched then.
     const pool = previous && previous.corpus === version
       && previous.terms.every((old) => terms.some((term) => term.includes(old)))
       ? previous.matches
@@ -159,7 +127,7 @@ export function initSearch() {
         if (terms.every((term) => entry.n.meta.includes(term) || entry.nBody.includes(term))) matches.push(entry);
       }
       await yieldToMain();
-      if (gen !== generation) return null; // superseded
+      if (gen !== generation) return null;
     }
     if (version === corpus) previous = { terms, matches, corpus: version };
     const hits = matches.map((entry) => ({ entry, score: score(entry, terms, phrase) }));
@@ -167,18 +135,23 @@ export function initSearch() {
     return { hits: hits.slice(0, max), total: hits.length, terms };
   }
 
-  // ---- Rendering (DOM only) ----
-  const shown = new Map(); // entry -> its <li>
-  const slides = new Map(); // <li> -> its running slide
+  const shown = new Map();
+  const slides = new Map();
 
-  /**
-   * Show these entries, each written by fill(li, entry). Those already in the
-   * list slide from where they are to their place, new ones fade in, the
-   * others fade out where they stood.
-   */
   const place = (entriesNow, fill) => {
     const rect = (li) => li.getBoundingClientRect();
     const seen = (box) => box && box.bottom > 0 && box.top < innerHeight;
+    const activeEl = list.contains(document.activeElement) ? document.activeElement : null;
+    let focusedEntry = null;
+    if (activeEl) {
+      const focusedLi = activeEl.closest("li");
+      for (const [entry, li] of shown) {
+        if (li === focusedLi) {
+          focusedEntry = entry;
+          break;
+        }
+      }
+    }
     const top = rect(list).top;
     const before = new Map([...shown].map(([entry, li]) => [entry, rect(li)]));
     for (const run of slides.values()) run.cancel();
@@ -190,18 +163,28 @@ export function initSearch() {
       fill(shown.get(entry), entry);
     }
     list.replaceChildren(...entriesNow.map((entry) => shown.get(entry)));
+    if (focusedEntry && shown.has(focusedEntry)) {
+      const titleLink = shown.get(focusedEntry).querySelector(".search-result-title");
+      if (titleLink && document.activeElement !== titleLink) titleLink.focus({ preventScroll: true });
+    }
 
     const still = prefersReducedMotion();
     const ms = duration("--duration-base");
+    const maxSlide = Math.min(innerHeight * 0.6, 420);
+    const entering = { duration: FADE_MS, delay: before.size && !still ? ms * 0.45 : 0, fill: "backwards" };
     for (const entry of entriesNow) {
       const li = shown.get(entry);
       const first = before.get(entry);
       const last = rect(li);
-      if (!seen(last) && !seen(first)) continue;
-      if (!first) {
-        li.animate({ opacity: [0, 1] }, { duration: FADE_MS, delay: before.size && !still ? ms * 0.4 : 0, fill: "backwards" });
-      } else if (!still && Math.abs(first.top - last.top) > 0.5) {
-        slides.set(li, li.animate({ translate: [`0 ${first.top - last.top}px`, "0 0"] }, { duration: ms, easing: token("--ease-move") }));
+      if (!seen(last)) continue;
+      const delta = first ? first.top - last.top : 0;
+      if (!first || !seen(first) || Math.abs(delta) > maxSlide) {
+        li.animate(
+          still ? { opacity: [0, 1] } : { opacity: [0, 1], translate: ["0 8px", "0 0"] },
+          entering,
+        );
+      } else if (!still && Math.abs(delta) > 0.5) {
+        slides.set(li, li.animate({ translate: [`0 ${delta}px`, "0 0"] }, { duration: ms, easing: token("--ease-move") }));
       }
     }
     for (const [entry, li] of gone) {
@@ -210,7 +193,7 @@ export function initSearch() {
       li.inert = true;
       li.style.cssText = `position:absolute;inset-inline:0;top:${box.top - top}px`;
       list.append(li);
-      li.animate({ opacity: [1, 0] }, { duration: ms * 0.5, fill: "forwards" }).onfinish = () => li.remove();
+      li.animate({ opacity: [1, 0] }, { duration: ms * 0.35, fill: "forwards" }).onfinish = () => li.remove();
     }
   };
 
@@ -239,9 +222,6 @@ export function initSearch() {
   const snippetFor = (entry, terms) => {
     const body = entry.body;
     if (body) {
-      // Where the normalised body matches first; fold the original only up to
-      // a little past that point (folding can shift offsets slightly), and
-      // the whole of it if that was not enough.
       let first = Infinity;
       for (const term of terms) {
         const at = entry.nBody.indexOf(term);
@@ -260,12 +240,22 @@ export function initSearch() {
   const render = ({ hits, total, terms }, query) => {
     place(hits.map(({ entry }) => entry), (li, entry) => {
       li.className = "search-result";
-      const a = document.createElement("a");
-      a.className = "search-result-title";
+      let a = li.querySelector(":scope > .search-result-title");
+      let meta = li.querySelector(":scope > .search-result-meta");
+      let snippet = li.querySelector(":scope > .search-result-snippet");
+      if (!a || !meta || !snippet) {
+        a = document.createElement("a");
+        a.className = "search-result-title";
+        meta = document.createElement("p");
+        meta.className = "search-result-meta";
+        snippet = document.createElement("p");
+        snippet.className = "search-result-snippet";
+        li.replaceChildren(a, meta, snippet);
+      }
       a.href = entry.url;
+      a.replaceChildren();
       highlight(a, entry.title, terms);
-      const meta = document.createElement("p");
-      meta.className = "search-result-meta";
+      meta.replaceChildren();
       if (entry.date) {
         const time = document.createElement("time");
         time.dateTime = entry.date;
@@ -278,12 +268,9 @@ export function initSearch() {
         span.textContent = `#${tag}`;
         meta.append(span);
       }
-      const snippet = document.createElement("p");
-      snippet.className = "search-result-snippet";
+      snippet.replaceChildren();
       highlight(snippet, snippetFor(entry, terms), terms);
-      li.replaceChildren(a, meta, snippet);
     });
-    // A replacer function: "$&" or "$'" in a query stay literal.
     let message = total
       ? text.textCount.replace("{count}", () => String(total))
       : text.textEmpty.replace("{query}", () => query.trim());
@@ -291,7 +278,6 @@ export function initSearch() {
     setStatus(message);
   };
 
-  // ---- Wiring ----
   async function run(query) {
     const gen = ++generation;
     const url = new URL(location.href);
@@ -300,7 +286,6 @@ export function initSearch() {
     try {
       history.replaceState(null, "", url);
     } catch {
-      // Safari and Firefox throttle replaceState (SecurityError); the address can lag.
     }
 
     if (!query.trim()) {
@@ -330,7 +315,6 @@ export function initSearch() {
   metaReady.catch(() => setStatus(text.textError));
 
   const initial = new URLSearchParams(location.search).get("q");
-  // The field has `autofocus`; only a ?q= query needs script.
   if (initial) {
     input.value = initial;
     run(initial);

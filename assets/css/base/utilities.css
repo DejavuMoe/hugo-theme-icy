@@ -1,5 +1,3 @@
-/* Utilities: highest layer, single-purpose. */
-
 .visually-hidden:not(:focus, :active) {
   position: absolute;
   inline-size: 1px;
@@ -34,9 +32,6 @@
   }
 }
 
-/* A bordered card on its way to a new height (settle() in js/modules/motion.js):
-   its own border steps aside for a frame that opens or closes with the page.
-   (border-image, not a transparent border-color, which a card may transition.) */
 .is-resizing {
   position: relative;
   border-image: linear-gradient(#0000 0 0) 1;

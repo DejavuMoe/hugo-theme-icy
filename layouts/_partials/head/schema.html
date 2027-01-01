@@ -1,20 +1,3 @@
-{{- /*
-  JSON-LD structured data, built as data and serialized with jsonify (which
-  escapes <, > and & so the script block can never be broken out of).
-
-    home                       WebSite (+ publisher)
-    regular page in a blog     BlogPosting
-    other regular page         WebPage, or front matter `schemaType`
-                               (WebPage | AboutPage | ContactPage | ProfilePage | FAQPage)
-    section / taxonomy / term  CollectionPage
-    layout "search"            SearchResultsPage
-    every page but home        BreadcrumbList
-
-  Neither protected pages nor the error page get any. The page's url is that
-  of the page being shown (func/page-url.html: page 2 and on of a paginated
-  list differ from page 1).
-  Context: the page.
-*/ -}}
 {{- if not (or .Params.protected.enabled (eq .Kind "404")) }}
 {{- $publisher := partialCached "func/publisher.html" "publisher" }}
 {{- $lang := site.Language.Locale | default site.Language.Lang }}
@@ -33,7 +16,6 @@
     "publisher" $publisher
   ) }}
 {{- else }}
-  {{- /* Breadcrumbs: home, then each ancestor section, then this page. */}}
   {{- $crumbs := slice }}
   {{- range .Ancestors.Reverse }}
     {{- $crumbs = $crumbs | append (dict "name" (cond .IsHome site.Title .LinkTitle) "item" .Permalink) }}

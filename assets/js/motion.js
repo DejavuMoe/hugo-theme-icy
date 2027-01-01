@@ -1,8 +1,3 @@
-/**
- * The motion script: everything that carries one state into the next. One
- * file for the whole site, loaded on demand by head/motion.js; the page's own
- * scripts reach it through modules/motion-kit.js.
- */
 import { initDetails } from "./modules/details.js";
 import { slideMarker } from "./modules/motion.js";
 import { provideMotion } from "./modules/motion-kit.js";

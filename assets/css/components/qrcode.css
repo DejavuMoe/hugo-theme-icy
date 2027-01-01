@@ -1,12 +1,3 @@
-/*
- * QR code buttons above the copyright card (layouts/_partials/qrcodes.html).
- *
- * A centred row of hairline capsules; each opens a small raised card with a
- * square image. The card is a native popover: without JavaScript the browser
- * centres it in the window; qrcode.js places it just above (or below) its
- * button and opens it on hover too.
- */
-
 .qrcodes {
   display: flex;
   flex-wrap: wrap;
@@ -40,7 +31,6 @@
   }
 }
 
-/* No label: a round icon button, like the other round controls. */
 .qrcode-icon-only {
   justify-content: center;
   inline-size: var(--ui-control-size);
@@ -53,7 +43,6 @@
   }
 }
 
-/* The button of an open card stays lit, however the card was opened. */
 .qrcode:has(.qrcode-card:popover-open) .qrcode-button {
   border-color: var(--color-accent-line);
   background-color: var(--color-accent-soft);
@@ -84,7 +73,6 @@
   line-height: var(--leading-snug);
   text-align: center;
 
-  /* Placed by qrcode.js next to its button. */
   &[data-placed] {
     position: fixed;
     inset: auto;
@@ -98,7 +86,6 @@
     aspect-ratio: 1;
     object-fit: contain;
     border-radius: var(--radius-m);
-    /* Codes are dark on light: keep them light (and scannable) in the dark scheme. */
     background-color: #fff;
   }
 }

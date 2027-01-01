@@ -1,10 +1,3 @@
-/*
- * Pele diagrams. Colors come from Pele's documented CSS variables mapped to
- * the theme tokens, so switching the color scheme recolors the SVG without
- * redrawing it. The source block is the fallback (no JS, load failure,
- * syntax error) and reads as code.
- */
-
 .pele-figure {
   --pele-bg: var(--color-bg);
   --pele-fg: var(--color-text);
@@ -30,7 +23,6 @@
   --pele-series-6: var(--color-text-muted);
   --pele-series-7: light-dark(oklch(70% 0.06 var(--hue-note)), oklch(60% 0.06 var(--hue-note)));
   --pele-series-8: light-dark(oklch(75% 0.06 var(--hue-warning)), oklch(62% 0.06 var(--hue-warning)));
-  /* Zoom controls (shown when a diagram is shrunk to fit) sit at the top right. */
   --pele-zoom-top: 0px;
   --pele-zoom-right: 0px;
 
@@ -68,14 +60,12 @@
   white-space: pre;
 }
 
-/* With scripting, hide the source unless rendering fell back to it. */
 @media (scripting: enabled) {
   .pele-figure:not(.is-source) > .pele-source {
     display: none;
   }
 }
 
-/* Diagrams load near the viewport; print the source of any not yet drawn. */
 @media print {
   .pele-figure:not(.is-mounted) > .pele-source {
     display: block;

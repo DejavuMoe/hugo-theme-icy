@@ -1,22 +1,4 @@
 #!/usr/bin/env node
-/**
- * Preview a site with sealed protected posts (Node.js standard library only;
- * needs `hugo` on PATH unless --no-build).
- *
- *   node themes/hugo-theme-icy/tools/protect/preview.mjs                 # build, seal, verify, serve
- *   node themes/hugo-theme-icy/tools/protect/preview.mjs --drafts        # include drafts and future posts
- *   node themes/hugo-theme-icy/tools/protect/preview.mjs --build-only    # stop after verify
- *   node themes/hugo-theme-icy/tools/protect/preview.mjs --no-build      # serve an existing sealed output
- *
- * Options: --site DIR (default: current directory), --destination DIR
- * (default: <site>/public), --port N (default: 1313), --host H (default: 127.0.0.1).
- *
- * `hugo server` shows protected posts with plaintext build markers, so the
- * unlock flow can only be tested on sealed output. This runs the same steps as
- * a deployment (production build, seal.mjs, verify.mjs) and serves the result
- * like a static file server would: index.html for directories, 404.html with
- * status 404, and HTTP Range requests so audio and video can seek.
- */
 import { spawnSync } from "node:child_process";
 import { createReadStream, promises as fs } from "node:fs";
 import http from "node:http";
@@ -60,7 +42,6 @@ const COMPRESSIBLE = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", "
 const FINGERPRINTED = /(?:\.[0-9a-f]{16,}\.[a-z0-9]+|^m-[0-9a-f]{16}\.plm)$/i;
 
 function cacheControl(file) {
-  // Anything else may change under the same name at the next build.
   return FINGERPRINTED.test(path.basename(file)) ? "public, max-age=31536000, immutable" : "no-cache";
 }
 
@@ -107,7 +88,6 @@ function run(command, args, cwd) {
 
 async function build(opts) {
   if (opts.destination === opts.site || !opts.destination.startsWith(opts.site + path.sep)) {
-    // --cleanDestinationDir deletes files: only allow a directory inside the site.
     throw new Error(`refusing to build outside the site directory: ${opts.destination}`);
   }
   const args = ["--minify", "--cleanDestinationDir", "--environment", "production", "--source", opts.site, "--destination", opts.destination];
@@ -135,7 +115,6 @@ async function resolveFile(root, urlPath) {
       if (indexStat?.isFile()) return { file: index, stat: indexStat, directory: !decoded.endsWith("/") };
     }
   } catch {
-    // fall through
   }
   return null;
 }

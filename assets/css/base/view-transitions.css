@@ -1,24 +1,7 @@
-/*
- * Cross-document view transitions (Chromium 126+, Safari 18.2+, Firefox 162+).
- * Both pages opt in through this shared stylesheet; other browsers just
- * navigate normally.
- *
- * What the reader touched is carried into the next page: the words of a link
- * become the page's title and return to their row on the way back, the search
- * button opens into the search field, one accent bar runs along the header.
- * js/modules/page-leave.js names the elements on the page being left,
- * page-reveal.js moves them on the one that opens and sets the transition's
- * types: title, one-line, menu, search, keyboard. With none of the first four
- * the page content cross-fades.
- *
- * The header is its own group that swaps instantly: it is the same on both
- * pages, and fading it with the root made it blink on every navigation.
- */
 @view-transition {
   navigation: auto;
 }
 
-/* The paper between a page that has faded out and one still to come. */
 ::view-transition {
   background-color: var(--color-bg);
 }
@@ -50,16 +33,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Something is carried over: the old page leaves in the first third, the
-     new one comes in from halfway, and the moving element has the space
-     between them to itself. */
   :root:active-view-transition-type(title, search, menu) {
     &:active-view-transition-type(keyboard) {
       --duration-page: 180ms;
     }
 
     &::view-transition-old(root) {
-      animation: page-out calc(var(--duration-page) * 0.3) linear both;
+      animation: page-out calc(var(--duration-page) * 0.22) linear both;
       mix-blend-mode: normal;
     }
 
@@ -69,10 +49,6 @@
     }
   }
 
-  /* ---- Words to title and back ----
-     The new page's own letters move and scale; the old ones are not faded
-     over them, except where one line becomes one line and the two weights
-     melt together in the first moments. */
   ::view-transition-old(.title) {
     display: none;
   }
@@ -95,15 +71,11 @@
     }
   }
 
-  /* No title to become (the words differ): they leave with their page. */
   ::view-transition-old(.title):only-child {
     display: block;
     animation: page-out calc(var(--duration-base) * 0.5) linear both;
   }
 
-  /* ---- Menu panel to page ----
-     The panel's ground leaves with the old page, the header comes in with
-     the new one, and the cross folds back into the menu glyph in place. */
   :root:active-view-transition-type(menu) {
     &::view-transition-new(site-header) {
       animation: page-in calc(var(--duration-page) * 0.55) var(--ease-out) calc(var(--duration-page) * 0.45) both;
@@ -131,7 +103,6 @@
   .menu-icon-mid { --crossed: scaleX(0); }
   .menu-icon-bottom { --crossed: translateY(-5px) rotate(-45deg); }
 
-  /* ---- Current link in the wide header ---- */
   .site-menu a:is([aria-current="page"], [aria-current="true"])::after {
     view-transition-name: nav-current;
   }
@@ -152,7 +123,6 @@
     display: none;
   }
 
-  /* To or from a page without a current link: the bar grows or folds up. */
   ::view-transition-new(nav-current):only-child {
     animation: nav-bar-in var(--duration-page) var(--ease-out) both;
   }
@@ -162,9 +132,6 @@
     animation: nav-bar-in var(--duration-base) var(--ease-out) reverse both;
   }
 
-  /* ---- Search button to search field ----
-     The field's frame is drawn on the group, so it keeps its hairline and
-     round corners while it opens; the field itself is not stretched. */
   ::view-transition-group(search-field) {
     overflow: clip;
     border-radius: var(--radius-l);
@@ -188,7 +155,6 @@
     mix-blend-mode: normal;
   }
 
-  /* The focus ring waits until the field has landed. */
   :root:active-view-transition-type(search) .search-input:focus-visible {
     border-color: var(--color-rule);
     outline-color: transparent;
@@ -212,7 +178,6 @@
   }
 }
 
-/* Reduced motion: a short cross-fade, nothing moves. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*) {
     animation: none;
@@ -224,9 +189,6 @@
   }
 }
 
-/* Color-scheme switch (modules/color-scheme.js): the whole page is one
-   snapshot; the new one is revealed by a growing circle (clip-path animated
-   from script) on top of the old one, with no cross-fade. */
 .is-theme-revealing .site-header,
 .is-theme-revealing .site-menu a::after {
   view-transition-name: none !important;

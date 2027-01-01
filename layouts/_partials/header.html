@@ -1,15 +1,4 @@
-{{- /*
-  Site header (modern-web-guidance: ui-components/navbar).
-  One row when everything fits (a container query whose breakpoint is
-  computed from this very content at build time: head/header-layout.html).
-  Otherwise the links move into a full-screen panel opened by a menu button;
-  the language, search and color-scheme icons stay in the header. The panel
-  is the same <nav>, made a native popover (popovertarget): no script, Esc
-  and the close button dismiss it.
-*/ -}}
 {{- $search := false }}
-{{- /* The menu glyph: three bars that fold into a cross while the panel is
-     open (header.css), drawn the same in both buttons so they line up. */}}
 {{- $menuIcon := `<svg class="icon menu-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path class="menu-icon-top" d="M4 7h16"/><path class="menu-icon-mid" d="M4 12h16"/><path class="menu-icon-bottom" d="M4 17h16"/></svg>` | safeHTML }}
 {{- with site.Params.search.page }}{{ $search = site.GetPage . }}{{ end }}
 <header class="site-header">
@@ -24,7 +13,6 @@
       </button>
       <ul class="site-menu" role="list">
         {{- range . }}
-          {{- /* The search page already has the header icon; never list it twice. */}}
           {{- if and $search .Page (eq .Page $search) }}{{ continue }}{{ end }}
           {{- $current := $.IsMenuCurrent "main" . }}
           {{- $ancestor := $.HasMenuCurrent "main" . }}
@@ -32,9 +20,6 @@
           {{- if $current }} aria-current="page"{{ else if $ancestor }} aria-current="true"{{ end }}>{{ .Name }}</a></li>
         {{- end }}
       </ul>
-      {{- /* Compact panel only (hidden by header-wide.css): the low-frequency
-           settings that live as icons in the wide header — language and
-           color scheme — as quiet text choices at the bottom. */}}
       {{- $schemes := site.Params.colorScheme.toggle }}
       {{- if or hugo.IsMultilingual $schemes }}
       <div class="menu-prefs">
@@ -68,11 +53,6 @@
     {{- end }}
 
     <div class="header-actions">
-      {{- /* Multilingual sites (wide header; on phones the menu panel lists
-           the languages): a language icon per other language, linking to
-           this page's translation or, without one, that language's home.
-           With more than two languages the icon carries a short code
-           (params.languageShort, default the first two letters of the code). */}}
       {{- if hugo.IsMultilingual }}
         {{- $several := gt (len hugo.Sites) 2 }}
         {{- range hugo.Sites }}
@@ -95,12 +75,6 @@
       </a>
       {{- end }}
       {{- if site.Params.colorScheme.toggle }}
-      {{- /* In place from the first paint, so the header never shifts while
-           scripts load (it used to appear only once main.js ran, nudging the
-           header on every navigation); without scripting it is hidden by CSS.
-           One drawn glyph morphs between a sun and a moon (CSS reads the
-           rendered scheme); the label for the action on offer is shown to
-           assistive tech the same way. */}}
       <button class="icon-button theme-toggle" type="button" data-theme-toggle>
         <svg class="theme-toggle-icon" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
           <mask id="theme-toggle-cut">
@@ -117,8 +91,6 @@
       </button>
       {{- end }}
       {{- if site.Menus.main }}
-      {{- /* Compact layout only (hidden by header-wide.css), at the far right,
-           where the thumb reaches it. */}}
       <button class="icon-button menu-toggle" type="button" popovertarget="site-nav">
         {{- $menuIcon -}}
         <span class="visually-hidden">{{ T "menu" }}</span>

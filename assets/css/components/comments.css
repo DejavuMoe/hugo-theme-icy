@@ -1,5 +1,3 @@
-/* Comments section shell (the provider draws the comments themselves). */
-
 .comments {
   margin-block-start: var(--space-8);
 }

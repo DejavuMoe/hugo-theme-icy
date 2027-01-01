@@ -34,9 +34,6 @@
   {{- end }}
 
   {{- if $showToc }}
-  {{- /* The explicit role (redundant on <nav> for assistive tech) tells reader
-       modes (Readability in Firefox, Safari's reader…) that the contents
-       list is navigation, not part of the article text. */}}
   <nav class="toc-rail" role="navigation" aria-labelledby="toc-rail-title" data-toc>
     {{ partial "toc.html" (dict "page" . "titleId" "toc-rail-title" "maxLevel" $tocMax) }}
   </nav>
@@ -46,8 +43,6 @@
     {{ .Content }}
   </div>
 
-  {{- /* Only pages with QR code buttons or a copyright card get a footer: an
-       empty one would add its top margin to the comments' own. */}}
   {{- with print (partial "qrcodes.html" .) (partial "copyright.html" .) | strings.TrimSpace }}
   <footer class="article-footer">
     {{ . | safeHTML }}
@@ -57,14 +52,11 @@
   {{- partial "comments.html" . }}
 </article>
 
-{{- /* WeChat export panel: local preview only, and only when the site asks
-     for it, so a published page gets neither the markup nor its assets. */}}
 {{- if and hugo.IsServer (site.Params.wechat | default dict).enable }}
 {{ partial "wechat.html" . }}
 {{- end }}
 
 {{- if $showToc }}
-{{- /* Narrow screens: floating button + bottom sheet. Hidden by CSS when the rail fits. */}}
 <button class="fab toc-fab" type="button" popovertarget="toc-sheet" aria-controls="toc-sheet">
   {{- partial "icon.html" "toc" -}}
   <span class="visually-hidden">{{ T "tableOfContents" }}</span>

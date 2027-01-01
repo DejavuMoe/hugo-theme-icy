@@ -1,8 +1,3 @@
-{{- /*
-  Read a true/false shortcode parameter (quoted or not). Missing -> default.
-  Params (dict): ctx, name, default (bool), label (shortcode name for errors).
-  Returns bool.
-*/ -}}
 {{- $value := .default }}
 {{- if and .ctx.IsNamedParams (isset .ctx.Params .name) }}
   {{- $raw := lower (printf "%v" (.ctx.Get .name)) }}

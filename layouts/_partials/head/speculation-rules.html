@@ -1,12 +1,3 @@
-{{- /*
-  Speculation Rules: document rules that prefetch/prerender same-site links on
-  user intent (hover / pointerdown). Browsers without support ignore the block.
-  Exclude a link with rel="nofollow" or the `data-no-speculate` attribute.
-  Only links under the site's own path are speculated, so a site served from a
-  subfolder (baseURL with a path) never prefetches its neighbours.
-  params.speculationRules: enable, action (prefetch | prerender), eagerness
-  (immediate | eager | moderate | conservative).
-*/ -}}
 {{- with site.Params.speculationRules }}
   {{- if .enable }}
     {{- $action := .action | default "prefetch" }}
@@ -19,7 +10,6 @@
       {{- warnf "hugo-theme-icy: params.speculationRules.eagerness must be immediate, eager, moderate or conservative, got %q; using moderate" $eagerness }}
       {{- $eagerness = "moderate" }}
     {{- end }}
-    {{- /* The path of the baseURL, ending in "/" ("/" for a site at the root). */}}
     {{- $base := (urls.Parse site.BaseURL).Path | default "/" }}
     {{- if not (hasSuffix $base "/") }}{{ $base = printf "%s/" $base }}{{ end }}
     {{- $rule := dict
@@ -30,7 +20,6 @@
       "eagerness" $eagerness
     }}
     {{- $rules := dict $action (slice $rule) }}
-    {{- /* html/template does not know this script type and would entity-escape the JSON. */}}
 {{ printf `<script type="speculationrules">%s</script>` ($rules | jsonify) | safeHTML }}
   {{- end }}
 {{- end }}

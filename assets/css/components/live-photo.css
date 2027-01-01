@@ -1,11 +1,3 @@
-/*
- * Live Photo: still image + short video on top. The video fades in while it
- * plays; the frame scales a touch (as on phones) unless motion is reduced.
- */
-
-/* Press and hold plays the photo, so the frame opts out of what a long press
-   does to images and links: the iOS callout and link preview, dragging, and
-   text selection. live-photo.js blocks the context menu. */
 .live-photo-frame {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
@@ -62,9 +54,14 @@
     block-size: 1rem;
   }
 
-  /* The frame's own focus ring would be clipped; the badge gets a clear one. */
   &:focus-visible {
     outline-offset: 1px;
+  }
+
+  .live-photo.is-playing & {
+    background-color: oklch(100% 0 0 / 0.88);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

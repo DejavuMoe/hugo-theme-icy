@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Repository invariant checks (Node.js standard library only).
- *
- *   node tools/ci/repo-lint.mjs [--site <publicDir>]
- */
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import { existsSync, promises as fs } from "node:fs";
@@ -27,7 +22,6 @@ function posix(p) {
   return p.split(path.sep).join("/");
 }
 
-// runAllChecks walks the same trees many times; share one cache per run.
 let walkCache = null;
 
 async function walk(dir, { skipSiteOutputs = true } = {}) {
@@ -66,7 +60,6 @@ export async function checkLineEndings(root) {
         }
       }
     } catch {
-      // Fall back to direct file scan when git is unavailable.
     }
   }
   const scanDirs = ["layouts", "assets", "tools", "i18n", "archetypes", "exampleSite", ".github"];
@@ -437,8 +430,6 @@ function mediaImpliesHover(header) {
   return alternatives.length > 0 && alternatives.every((part) => /\bhover\s*:\s*hover\b/i.test(part));
 }
 
-// A block header also carries any declarations written before it, e.g.
-// "transition: …; @media (hover: hover)"; only the last part is the rule.
 function ruleOf(header) {
   return header.slice(header.lastIndexOf(";") + 1).trim();
 }
@@ -538,7 +529,6 @@ export async function checkCssHoverGuard(root) {
   return errors;
 }
 
-/** The dark scheme's page ground, Eigengrau: the one color no accent changes. */
 export const DARK_GROUND = "#16161d";
 
 const TOKENS_CSS = "assets/css/base/tokens.css";
@@ -569,7 +559,6 @@ const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
 const toGamma = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 const toHex = (linear) => `#${linear.map((v) => Math.round(toGamma(v) * 255).toString(16).padStart(2, "0")).join("")}`;
 
-/** A #rrggbb or oklch(L C H) literal as linear sRGB, or null for anything else. */
 function parseColor(value) {
   const hex = value.match(/^#([0-9a-f]{6})$/i);
   if (hex) return [0, 2, 4].map((i) => toLinear(Number.parseInt(hex[1].slice(i, i + 2), 16) / 255));
@@ -583,16 +572,9 @@ function contrastRatio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/**
- * The dark palette's promises (tokens.css header), checked with arithmetic:
- * the ground is Eigengrau; the literal fallbacks for the ink and the accent
- * are what the formulas give for the default accent; and each of them reads
- * at WCAG AA (4.5:1) on the ground, on cards and on floating panels.
- */
 export function lintDarkPalette(source) {
   const errors = [];
   const fail = (message) => errors.push(`${TOKENS_CSS}: ${message}`);
-  // Comments may quote a declaration; only the live ones count.
   const tokens = source.replace(/\/\*[\s\S]*?\*\//g, "");
   const split = tokens.search(/@supports\s+not\s*\(/);
   const main = split < 0 ? tokens : tokens.slice(0, split);
@@ -623,8 +605,6 @@ export function lintDarkPalette(source) {
       fail(`the @supports-not fallback block must give ${name} as #rrggbb, got ${literal ?? "nothing"}.`);
       continue;
     }
-    // The formula's value for the default accent. A formula not read here is
-    // an error: the contrast below would be that of a stale literal.
     const formula = decl(main, name) ?? "";
     const ink = formula.match(/^oklch\(from var\(--accent\) ([\d.]+) ([\d.]+) h\)$/);
     const lift = formula.match(/^oklch\(from var\(--accent\) clamp\(([\d.]+), l \+ ([\d.]+), ([\d.]+)\) calc\(c \* ([\d.]+)\) h\)$/);
@@ -669,7 +649,6 @@ export async function checkThemeHardcodingAndTokens(root) {
   if (existsSync(tokensPath)) {
     errors.push(...lintDarkPalette(await fs.readFile(tokensPath, "utf8")));
   }
-  // The browser's toolbar color defaults to the page ground: one value, three places.
   for (const [rel, pattern, what] of [
     ["layouts/_partials/func/brand.html", /\$colors\.dark \| default "([^"]+)"/, "the default of params.brand.themeColor.dark"],
     ["hugo.toml", /\[params\.brand\.themeColor\][^[]*?^[ \t]*dark\s*=\s*["']([^"'\n]+)["']/m, "params.brand.themeColor.dark"],

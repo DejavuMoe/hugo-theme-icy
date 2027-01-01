@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Verify a sealed site before deploying (Node.js standard library only).
- *
- *   node themes/hugo-theme-icy/tools/protect/verify.mjs public
- *
- * Fails (exit code 1) when:
- *   - any page still carries build-time markers (unsealed plaintext);
- *   - a protected page directory holds anything but index.html and the payload;
- *   - a payload is malformed or bound to a different route;
- *   - a protected route appears in a non-HTML output (sitemap, feeds, search
- *     index, manifest…) — HTML listings may show titles on purpose.
- */
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -36,7 +24,7 @@ export async function verify(siteDirectory) {
       continue;
     }
     let parsed = null;
-    try { parsed = JSON.parse(config[1]); } catch { /* reported below */ }
+    try { parsed = JSON.parse(config[1]); } catch {  }
     if ((parsed?.version !== 1 && parsed?.version !== 2) || parsed.payload !== PAYLOAD_NAME) {
       errors.push(`${rel}: invalid protected config`);
       continue;
@@ -62,8 +50,6 @@ export async function verify(siteDirectory) {
       const length = bytes.readUInt32BE(4);
       const header = JSON.parse(bytes.subarray(8, 8 + length).toString("utf8"));
       const route = decodeURI(header.route);
-      // A baseURL subpath (/blog/) stays in the route but not in the output
-      // tree, so the payload route must end with the page's own path.
       const same = route === decodeURI(page.tail) || route.endsWith(decodeURI(page.tail));
       if (header.version !== 2 || header.kdf !== "PBKDF2-SHA-256" || !(header.iterations >= 100000) || !same) {
         throw new Error(`header does not match the page (route ${header.route})`);

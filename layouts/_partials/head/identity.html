@@ -1,5 +1,3 @@
-{{- /* Favicons and web app manifest (func/brand.html). The browser theme
-     colors are in head/color-scheme.html, with the script that pins them. */ -}}
 {{- $b := partialCached "func/brand.html" "brand" }}
 {{- with $b.svg }}
 <link rel="icon" href="{{ . }}" type="image/svg+xml">

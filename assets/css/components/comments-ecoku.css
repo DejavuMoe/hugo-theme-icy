@@ -1,20 +1,3 @@
-/*
- * Ecoku comments — the complete stylesheet.
- *
- * The theme loads Ecoku with data-css-url="none": Ecoku injects no CSS of its
- * own, so everything below is all the comment area gets (structure included,
- * following client/ecoku.unstyled.css) and it lives in the normal cascade
- * layer like every other component. Class names are Ecoku's; the root is
- * .ecoku-comments.
- *
- * Hierarchy, top to bottom:
- *   composer  — a tinted card holding white, outlined fields and one solid
- *               accent button: the place to act.
- *   heading   — "N comments" as a small subheading with the sort control.
- *   threads   — separated by space, not rules; author in heading ink, meta
- *               in small muted type; replies hang off a rounded guide bar.
- */
-
 .ecoku-comments {
   --ecoku-indent: 1.375rem;
 
@@ -34,8 +17,6 @@
     display: none !important;
   }
 
-  /* :where() keeps the reset at class specificity, so every component rule
-     below (all later in the file) wins over it. */
   & :where(button, input, textarea) {
     margin: 0;
     padding: 0;
@@ -76,7 +57,6 @@
   border: 0 !important;
 }
 
-/* ---- Composer (top-level and reply) ---- */
 .ecoku-composer {
   margin: 0;
   padding: var(--space-3);
@@ -158,7 +138,6 @@
   resize: vertical;
 }
 
-/* Touch: 16px inputs keep iOS from zooming on focus. */
 @media (pointer: coarse) {
   .ecoku-comments :is(.ecoku-input, .ecoku-textarea) {
     font-size: 1rem;
@@ -234,7 +213,6 @@
   margin-inline-start: auto;
 }
 
-/* ---- Buttons ---- */
 .ecoku-comments :is(.ecoku-primary-button, .ecoku-secondary-button, .ecoku-smoji-trigger) {
   display: inline-flex;
   align-items: center;
@@ -271,7 +249,6 @@
   }
 }
 
-/* A secondary button outside the composer (e.g. "reload" in the error card). */
 .ecoku-service-error .ecoku-secondary-button {
   border: 1px solid var(--color-rule);
 }
@@ -288,14 +265,12 @@
     }
   }
 
-  /* Disabled: a neutral pill with readable text, not a washed-out accent. */
   &:disabled {
     background-color: var(--color-rule);
     color: var(--color-text-muted);
   }
 }
 
-/* ---- Emoji panel ---- */
 .ecoku-smoji-panel {
   position: absolute;
   inset-block-end: calc(100% + var(--space-2));
@@ -384,7 +359,6 @@
   font-size: var(--text-xs);
 }
 
-/* ---- Heading: count + sort ---- */
 .ecoku-section-heading {
   display: flex;
   align-items: center;
@@ -513,7 +487,6 @@
   }
 }
 
-/* ---- Threads ---- */
 .ecoku-thread-list > .ecoku-comment-node + .ecoku-comment-node {
   margin-block-start: var(--space-2);
 }
@@ -529,12 +502,6 @@
   padding-inline-start: calc(var(--ecoku-depth, 0) * var(--ecoku-indent));
 }
 
-/* Thread connectors, like a tree: each reply is joined to its parent by
-   a rounded elbow that turns into the reply's author line; the vertical
-   only continues past a reply while further siblings follow. Lines exist
-   only between a parent and its replies. Ecoku indents up to depth 4
-   (--ecoku-depth 0–3), so connectors are drawn for depths 2–4; deeper
-   replies share depth 4's column and name whom they answer ("@name"). */
 .ecoku-children > .ecoku-comment-node {
   --thread-x: calc((var(--node-level) - 2) * var(--ecoku-indent) + 0.3125rem);
   --thread-mid: calc(var(--space-3) + 0.75rem);
@@ -550,7 +517,6 @@
     pointer-events: none;
   }
 
-  /* The elbow: down from the top, then across to the author. */
   &:is([data-depth="2"], [data-depth="3"], [data-depth="4"])::before {
     inset-block-start: 0;
     block-size: var(--thread-mid);
@@ -560,7 +526,6 @@
     border-end-start-radius: 0.5rem;
   }
 
-  /* The trunk continues to the next sibling. */
   &:is([data-depth="2"], [data-depth="3"], [data-depth="4"]):not(:last-child)::after {
     inset-block: 0;
     border-inline-start: 2px solid var(--color-rule);
@@ -608,8 +573,6 @@
   color: var(--color-accent);
 }
 
-/* Ecoku writes the badge as "[博主]"; show its title as a pill instead,
-   centred on the author name. */
 .ecoku-blogger-badge {
   display: inline-flex;
   color: var(--color-accent);
@@ -643,8 +606,6 @@
   }
 }
 
-/* "[-]" / "[+]" as Ecoku writes them, in monospace at a fixed 3ch, so
-   folding never changes the width of the line. */
 .ecoku-comments .ecoku-collapse-button {
   flex: 0 0 3ch;
   inline-size: 3ch;
@@ -695,7 +656,6 @@
   margin-block: var(--space-2) var(--space-1);
 }
 
-/* ---- Pagination ---- */
 .ecoku-pagination {
   display: flex;
   align-items: center;
@@ -724,7 +684,6 @@
   }
 }
 
-/* Drawn chevron (comments.js swaps Ecoku's text arrow for this span). */
 .ecoku-pager-chevron {
   inline-size: 0.375rem;
   block-size: 0.375rem;
@@ -744,15 +703,10 @@
   text-align: center;
 }
 
-/* Ecoku's "｜" separators: spacing does that job here. */
 .ecoku-pagination-separator {
   display: none;
 }
 
-/* ---- Credit ----
-   "Powered by Ecoku": the last line, at the bottom-right corner of the
-   comments, set like the site footer's "Powered by" (small, faint, the name
-   in heading ink). Right under the pager when there is one. */
 .ecoku-powered-by {
   margin-block-start: var(--space-4);
   color: var(--color-text-faint);
@@ -775,7 +729,6 @@
   margin-block-start: 0;
 }
 
-/* ---- Narrow ---- */
 @media (width <= 620px) {
   .ecoku-comments {
     --ecoku-indent: 0.875rem;

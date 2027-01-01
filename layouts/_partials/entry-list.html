@@ -1,10 +1,3 @@
-{{- /*
-  One line per post: title on the start side, date on the end side.
-  Params (dict):
-    page        the page being rendered (registers the "entries" feature)
-    pages       page collection
-    dateFormat  Go layout or Hugo token for the visible date
-*/ -}}
 {{- partial "assets/use.html" (dict "page" .page "feature" "entries") }}
 {{- $format := .dateFormat | default (T "dateFull") }}
 <ul class="entry-list" role="list">

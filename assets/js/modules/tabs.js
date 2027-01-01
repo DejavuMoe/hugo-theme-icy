@@ -1,10 +1,3 @@
-/**
- * Tabs (WAI-ARIA tabs pattern, manual activation by click / automatic by
- * arrow keys, mirrored in right-to-left pages). Markup comes fully rendered from the build; this only switches
- * panels. Panels hidden with hidden="until-found" that find-in-page reveals
- * fire `beforematch`, which selects their tab. The change is carried by
- * tabs-motion.js.
- */
 import { claim } from "./content-ready.js";
 import { isRTL } from "./dom.js";
 import { kit } from "./motion-kit.js";

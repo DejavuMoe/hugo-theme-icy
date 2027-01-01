@@ -1,16 +1,9 @@
-/**
- * How tabs change (tabs.js): the pill travels to the chosen tab, its panel
- * comes in from that side, and the card and the page below follow the new
- * height. The state itself changes at once, through apply(); a quick second
- * choice starts from wherever things are.
- */
 import { prefersReducedMotion } from "./dom.js";
 import { FADE_MS, duration, fadeAway, markerBox, settle, travel } from "./motion.js";
 
-const leaving = new WeakMap(); // tabs -> takes away its last panel, still fading out
-const trips = new WeakMap(); // tabs -> its pill's last trip
+const leaving = new WeakMap();
+const trips = new WeakMap();
 
-/** still: no movement (find-in-page opened the panel). */
 export function changeTab({ root, tabs, panels, last, index, keyboard, still }, apply) {
   leaving.get(root)?.();
   const panel = panels[index];
@@ -38,7 +31,6 @@ export function changeTab({ root, tabs, panels, last, index, keyboard, still }, 
     { opacity: [0, 1], translate: [`${side * 0.75}rem 0`, "0 0"] },
     { duration: ms * 0.7, delay: ms * 0.2, easing: "ease-out", fill: "backwards" },
   );
-  // Already hidden for everyone but the eye, which sees it fade over the new one.
   old.style.cssText = `position:absolute;inset-inline:0;top:${top}px;padding:${padding};display:block;content-visibility:visible;pointer-events:none`;
   old.inert = true;
   leaving.set(root, fadeAway(old, {

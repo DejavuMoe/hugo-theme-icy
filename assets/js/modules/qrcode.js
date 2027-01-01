@@ -1,10 +1,3 @@
-/**
- * QR code buttons. Each button opens its card, a native popover, so a click
- * or tap works without JavaScript. This module adds the rest: the card sits
- * just above its button (below when there is no room), hovering with a mouse
- * opens it and leaving closes it, and a click while it is open from hovering
- * keeps it open until the next click, Escape or a click elsewhere.
- */
 import { claim } from "./content-ready.js";
 import { rafThrottle } from "./dom.js";
 import { placeNear } from "./floating.js";
@@ -21,7 +14,7 @@ function enhance(item) {
   const card = item.querySelector(".qrcode-card");
   if (!button || !card || typeof card.showPopover !== "function") return;
 
-  let hovered = false; // open from hovering, not pinned by a click
+  let hovered = false;
   let openTimer = 0;
   let closeTimer = 0;
   const isOpen = () => card.matches(":popover-open");
@@ -30,8 +23,6 @@ function enhance(item) {
     card.dataset.side = placeNear(button, card, true);
   };
 
-  // showPopover() lays the card out at once, so it is placed before the
-  // first paint (no jump from the centre of the window).
   const open = (fromHover) => {
     window.clearTimeout(closeTimer);
     hovered = fromHover;
@@ -45,8 +36,6 @@ function enhance(item) {
   };
 
   button.addEventListener("click", (event) => {
-    // Handle the click here instead of through popovertarget, so the card is
-    // placed before it shows and a hover-opened card is pinned, not closed.
     event.preventDefault();
     window.clearTimeout(openTimer);
     if (isOpen() && !hovered) close();

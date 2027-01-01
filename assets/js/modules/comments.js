@@ -1,23 +1,8 @@
-/**
- * Lazy comment loading. A provider shell carries `data-comments-loader`
- * (the provider's loader script URL). The script is injected once the shell
- * is within ~one screen of the viewport — or immediately when the page is
- * opened at #comments or a comment anchor. Nothing is requested from the
- * comment service before that. A little earlier (~three screens away) the
- * browser is told to preconnect to the service, so the TLS handshake is done
- * by the time the loader is requested.
- *
- * With the theme's Ecoku stylesheet the shell also carries data-ecoku-css
- * (and data-ecoku-css-integrity): that stylesheet starts loading at the warm
- * stage, and the loader script waits for it (CSS_WAIT_MS at most, so a slow
- * or failed stylesheet never blocks the comments). A loader script that
- * fails to load is removed and tried again once the browser is back online.
- */
 const MARGIN = "100% 0px";
 const WARM_MARGIN = "300% 0px";
 const CSS_WAIT_MS = 3000;
 
-const stylesheets = new Map(); // href -> promise, settled once loaded, failed or waited out
+const stylesheets = new Map();
 
 function ensureStylesheet(shell) {
   const href = shell.dataset.ecokuCss;
@@ -51,11 +36,8 @@ function preconnect(urls) {
       const { origin } = new URL(url, location.href);
       if (origin !== location.origin) origins.add(origin);
     } catch {
-      // Not a URL: nothing to warm up.
     }
   }
-  // Two connections per origin: the loader script is a credentialed request,
-  // the comment API calls are CORS (anonymous) — browsers pool them apart.
   for (const origin of origins) {
     if (document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) continue;
     for (const cors of [false, true]) {
@@ -68,12 +50,6 @@ function preconnect(urls) {
   }
 }
 
-/*
- * Ecoku writes its pager labels as "‹ 上一页" / "下一页 ›". A text arrow never
- * lines up with CJK text, so the arrow becomes an aria-hidden chevron the
- * stylesheet draws (components/comments-ecoku.css). Re-applied whenever
- * Ecoku re-renders the pager.
- */
 const ARROW = /^\s*([‹«←])\s*|\s*([›»→])\s*$/;
 
 function tidyPager(root) {

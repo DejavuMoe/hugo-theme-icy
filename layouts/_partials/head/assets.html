@@ -1,20 +1,6 @@
-{{- /*
-  Asset pipeline — Hugo's built-in esbuild, no Node toolchain.
-
-  Runs deferred (see head.html): by then every template, shortcode and render
-  hook on the page has registered what it rendered, so each page links the
-  core bundle plus only the features it uses: fixed group bundles and single
-  feature files (assets/registry.html).
-
-  Development: readable output + linked source maps, stable URLs.
-  Production: minified, fingerprinted, with Subresource Integrity.
-
-  Context: the page.
-*/ -}}
 {{- $page := . }}
 {{- $registered := $page.Store.Get "icyFeatures" | default dict }}
 
-{{- /* Resolve dependencies (one level is enough for the current registry). */}}
 {{- $registry := partialCached "assets/registry.html" "registry" }}
 {{- range $registry }}
   {{- if index $registered .name }}
@@ -22,13 +8,6 @@
   {{- end }}
 {{- end }}
 
-{{- /* Core first (shared by every page), then the page's features in registry
-     order: a fixed group bundle for the groups it touches (a page that uses
-     any member loads the whole group, which is the same cached file on every
-     page) and one file for each feature outside a group.
-     On protected pages only the shell's features load up front (with their
-     groups); what the encrypted body registered goes into one deferred bundle
-     that protected.js loads after unlock. */}}
 {{- $isProtected := ($page.Params.protected | default dict).enabled | default false }}
 {{- $shellSet := dict "article" true "protected" true "comments" true "wechat" true }}
 {{- $groupUsed := dict }}
@@ -37,7 +16,6 @@
     {{- $groupUsed = merge $groupUsed (dict $f.group true) }}
   {{- end }}
 {{- end }}
-{{- /* Up-front assets in cascade order: (dict "group" name) or (dict "feature" name). */}}
 {{- $styles := slice }}
 {{- $scripts := slice }}
 {{- $placed := dict }}
@@ -61,9 +39,6 @@
   {{- end }}
 {{- end }}
 
-{{- /* Vendored libraries are not linked: they are listed (fingerprinted URL and
-     integrity hash) in an inert JSON block, and the feature module loads them
-     when needed (assets/js/modules/vendor.js). */}}
 {{- $vendor := dict }}
 {{- range $registry }}
   {{- if and .vendor (index $registered .name) }}
@@ -84,8 +59,6 @@
 {{ printf `<script type="application/json" id="icy-vendor">%s</script>` (. | jsonify) | safeHTML }}
 {{- end }}
 
-{{- /* Protected pages: expose post-unlock feature bundles in an inert JSON
-     block so protected.js loads them only after the password succeeds. */}}
 {{- if and $isProtected (or (gt (len $unlockCssFeatures) 0) (gt (len $unlockJsFeatures) 0)) }}
   {{- $unlockAssets := dict }}
   {{- if gt (len $unlockCssFeatures) 0 }}

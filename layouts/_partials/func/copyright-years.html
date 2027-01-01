@@ -1,9 +1,3 @@
-{{- /*
-  The year range of the footer copyright, e.g. "2019–2026".
-  Starts at params.footer.since, else the year of the earliest dated page;
-  ends at the build year. A single year when the two are the same.
-  Call with partialCached (no context needed).
-*/ -}}
 {{- $now := now.Year }}
 {{- $since := 0 }}
 {{- with site.Params.footer }}{{ with .since }}{{ $since = int . }}{{ end }}{{ end }}

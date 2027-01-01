@@ -1,8 +1,3 @@
-/*
- * Video player: the picture on a dark plate, a centered play button before
- * the first play, then a bottom bar that fades out while playing.
- */
-
 .video-player {
   margin: 0;
 
@@ -19,7 +14,6 @@
 }
 
 .video-frame {
-  /* Tall clips are capped in height; the frame narrows to keep their ratio. */
   --video-max-block: min(80svb, 42rem);
 
   container: video-frame / inline-size;
@@ -47,8 +41,6 @@
   }
 }
 
-/* Big play button: a frosted disc with a centred triangle (the same disc as
-   the YouTube facade). */
 .video-big-play {
   position: absolute;
   inset: 0;
@@ -59,7 +51,6 @@
   margin: auto;
   border: 0;
   border-radius: var(--radius-full);
-  /* Frosted glass: reads on light and dark footage alike. */
   background-color: oklch(100% 0 0 / 0.72);
   color: oklch(22% 0 0);
   box-shadow:
@@ -127,8 +118,6 @@
   }
 }
 
-/* Narrow frames (320px phones, tall portrait clips): move the seek bar onto
-   its own row so play, time, mute and fullscreen never clip off the edge. */
 @container video-frame (inline-size < 22rem) {
   .video-controls {
     flex-wrap: wrap;
@@ -146,8 +135,6 @@
   }
 }
 
-/* Keyboard focus inside the player keeps the bar up; a pointer click on a
-   button (focus without :focus-visible) does not. */
 .video-player.is-playing:not(.is-active) .video-frame:not(:has(:focus-visible)) {
   cursor: none;
 

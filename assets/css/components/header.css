@@ -1,13 +1,3 @@
-/*
- * Site header. Quiet by design: the name (or wordmark) on the reading axis,
- * links in muted ink, the current section in full ink over a short accent bar.
- *
- * Compact (default): name + actions (language, search, scheme, menu) on one
- * row; the links open as a full-screen panel from the menu button. Wide
- * (header-wide.css, container query with a build-time breakpoint): name ·
- * links · actions on one row, no menu button.
- */
-
 .site-header {
   container: site-header / inline-size;
   padding-block: var(--space-5) 0;
@@ -47,15 +37,12 @@
   grid-area: actions;
   display: flex;
   align-items: center;
-  /* Optical alignment: the last icon's glyph, not its hit area, meets the edge. */
   margin-inline-end: calc(-1 * var(--space-2));
 }
 
-/* ---- Wordmark ---- */
 .site-name.has-wordmark {
   display: block;
   padding-block: var(--space-1);
-  /* The handwriting starts with a flourish; pull it onto the axis. */
   margin-inline-start: -0.125rem;
 }
 
@@ -68,9 +55,6 @@
   fill: currentColor;
 }
 
-/* Hover / keyboard focus: a wave of the accent color runs through the
-   handwriting stroke by stroke, then the ink settles back. Color only — the
-   letterforms never change weight. */
 @media (prefers-reduced-motion: no-preference) {
   :is(.site-name, .footer-name):is(:hover, :focus-visible) .site-wordmark path {
     animation: wordmark-wave 0.9s ease-in-out calc(var(--i, 0) * 45ms) both;
@@ -82,7 +66,6 @@
   45%, 55% { fill: var(--color-accent); }
 }
 
-/* ---- Links ---- */
 .site-menu {
   display: flex;
   white-space: nowrap;
@@ -113,113 +96,189 @@
   }
 }
 
-/* Compact (the default): the nav is a native popover — hidden until the menu
-   button opens it, then a full-screen panel in the page colors with the links
-   stacked in the middle. The wide layout (header-wide.css) puts it back in
-   the row and hides both buttons. */
-.site-nav:popover-open {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-6);
-  inline-size: 100%;
-  block-size: 100dvh;
-  max-inline-size: none;
-  max-block-size: none;
-  margin: 0;
-  padding: max(var(--space-7), env(safe-area-inset-top)) var(--gutter) max(var(--space-7), env(safe-area-inset-bottom));
-  border: 0;
-  background-color: var(--color-bg);
-  color: var(--color-text);
-  overflow-y: auto;
+@supports selector(:popover-open) {
+  :where(.site-nav[popover]) {
+    --menu-origin-x: calc(100% - var(--gutter) - 0.625rem);
+    --menu-origin-y: calc(var(--space-5) + var(--ui-control-size) / 2);
 
-  & .site-menu {
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-6);
+    inline-size: 100%;
+    block-size: 100dvh;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: max(var(--space-7), env(safe-area-inset-top)) var(--gutter) max(var(--space-7), env(safe-area-inset-bottom));
+    border: 0;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    overflow-y: auto;
+  }
+
+  :where(.site-nav[popover]:dir(rtl)) {
+    --menu-origin-x: calc(var(--gutter) + 0.625rem);
+  }
+
+  :where(.site-nav[popover] .site-menu) {
     flex-direction: column;
     align-items: center;
     gap: var(--space-3);
     margin-block: auto;
   }
 
-  & .site-menu a {
+  :where(.site-nav[popover] .site-menu a) {
     padding: var(--space-2) var(--space-4);
     color: var(--color-text-muted);
     font-size: 1.125rem;
     font-weight: var(--weight-medium);
     letter-spacing: 0.02em;
+  }
 
-    &:is([aria-current="page"], [aria-current="true"]) {
+  :where(.site-nav[popover] .site-menu a:is([aria-current="page"], [aria-current="true"])) {
+    color: var(--color-heading);
+    text-decoration: underline 2px var(--color-accent);
+    text-underline-offset: 0.45em;
+  }
+
+  @media (hover: hover) {
+    :where(.site-nav[popover] .site-menu a:hover) {
       color: var(--color-heading);
     }
-
-    @media (hover: hover) {
-      &:hover {
-        color: var(--color-heading);
-      }
-    }
-
-    &:is([aria-current="page"], [aria-current="true"]) {
-      text-decoration: underline 2px var(--color-accent);
-      text-underline-offset: 0.45em;
-    }
   }
+}
+
+.site-nav:popover-open {
+  display: flex;
 }
 
 .site-nav::backdrop {
   background: transparent;
 }
 
-/* The close button sits where the menu button was (and is sized like it,
-   below), so the glyph folds in place. */
 .menu-close {
   position: absolute;
   inset-block-start: calc(var(--space-5) + (var(--ui-control-size) - 2.25rem) / 2);
   inset-inline-end: calc(var(--gutter) - var(--space-2));
 }
 
-/* The page does not scroll behind the open panel. */
 :root:has(.site-nav:popover-open) {
   overflow: hidden;
 }
 
-/* The panel's ground fades in and the links settle; the close button stays
-   solid, so its bars can fold from the menu glyph it covers. Closing is
-   instant: an exit transition would keep the nav displayed for a moment
-   after it left the top layer, flashing the links as a row in the header. */
 @media (prefers-reduced-motion: no-preference) {
-  .site-nav:popover-open {
-    transition: background-color var(--duration-base) var(--ease-out);
-
-    & > :not(.menu-close) {
+  @supports (transition-behavior: allow-discrete) {
+    .site-nav[popover] {
+      clip-path: circle(0px at var(--menu-origin-x) var(--menu-origin-y));
       transition:
-        opacity var(--duration-base) var(--ease-out),
-        translate var(--duration-base) var(--ease-out);
-    }
-  }
-
-  @starting-style {
-    .site-nav:popover-open {
-      background-color: transparent;
+        clip-path 280ms var(--ease-out),
+        display 280ms allow-discrete,
+        overlay 280ms allow-discrete;
+      transition-behavior: allow-discrete;
 
       & > :not(.menu-close) {
         opacity: 0;
-        translate: 0 -0.5rem;
+        transition: opacity 110ms linear;
+      }
+    }
+
+    .site-nav[popover]:popover-open {
+      clip-path: circle(150vmax at var(--menu-origin-x) var(--menu-origin-y));
+      transition:
+        clip-path var(--duration-panel) var(--ease-out),
+        display var(--duration-panel) allow-discrete,
+        overlay var(--duration-panel) allow-discrete;
+      transition-behavior: allow-discrete;
+
+      & > :not(.menu-close) {
+        opacity: 1;
+        transition: opacity var(--duration-base) var(--ease-out) 140ms;
+      }
+
+      & .site-menu > li {
+        animation: menu-item-in var(--duration-base) var(--ease-out) calc(150ms + var(--i, 6) * 25ms) backwards;
+      }
+
+      & .site-menu > li:nth-child(1) { --i: 0; }
+      & .site-menu > li:nth-child(2) { --i: 1; }
+      & .site-menu > li:nth-child(3) { --i: 2; }
+      & .site-menu > li:nth-child(4) { --i: 3; }
+      & .site-menu > li:nth-child(5) { --i: 4; }
+      & .site-menu > li:nth-child(6) { --i: 5; }
+
+      & .menu-prefs {
+        animation: menu-item-in var(--duration-base) var(--ease-out) 240ms backwards;
+      }
+
+      @starting-style {
+        clip-path: circle(0px at var(--menu-origin-x) var(--menu-origin-y));
+
+        & > :not(.menu-close) {
+          opacity: 0;
+        }
+      }
+    }
+  }
+
+  @supports not (transition-behavior: allow-discrete) {
+    .site-nav:popover-open {
+      transition: background-color var(--duration-base) var(--ease-out);
+
+      & > :not(.menu-close) {
+        transition:
+          opacity var(--duration-base) var(--ease-out),
+          translate var(--duration-base) var(--ease-out);
+      }
+    }
+
+    @starting-style {
+      .site-nav:popover-open {
+        background-color: transparent;
+
+        & > :not(.menu-close) {
+          opacity: 0;
+          translate: 0 -0.5rem;
+        }
       }
     }
   }
 }
 
-/* ---- Menu glyph ----
-   Three bars in both buttons. In the open panel the close button's bars fold
-   into a cross; on closing, the menu button's bars, left crossed while it was
-   covered, unfold again. An even ease, slow enough to read as one glyph
-   changing shape. */
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @supports (transition-behavior: allow-discrete) {
+    .site-nav[popover] {
+      opacity: 0;
+      transition:
+        opacity 150ms linear,
+        display 150ms allow-discrete,
+        overlay 150ms allow-discrete;
+      transition-behavior: allow-discrete;
+
+      &:popover-open {
+        opacity: 1;
+
+        @starting-style {
+          opacity: 0;
+        }
+      }
+    }
+  }
+}
+
 .menu-icon path {
   transform-box: view-box;
   transition:
-    transform 320ms var(--ease-move),
-    opacity 160ms var(--ease-out);
+    transform 280ms var(--ease-move),
+    opacity 140ms var(--ease-out);
 }
 
 .menu-icon-top {
@@ -230,7 +289,7 @@
   transform-origin: 12px 17px;
 }
 
-.menu-close .menu-icon,
+.site-nav:popover-open .menu-close .menu-icon,
 :root:has(.site-nav:popover-open) .menu-toggle .menu-icon {
   & .menu-icon-top {
     transform: translateY(5px) rotate(45deg);
@@ -246,7 +305,6 @@
   }
 }
 
-/* Covered: hidden, and crossed at once, ready to unfold. */
 :root:has(.site-nav:popover-open) .menu-toggle .menu-icon {
   visibility: hidden;
 
@@ -255,11 +313,9 @@
   }
 }
 
-/* Opening: a keyframe run rather than a starting style, which SVG paths in
-   a just-shown popover do not pick up. */
 @media (prefers-reduced-motion: no-preference) {
   .site-nav:popover-open .menu-close .menu-icon path {
-    animation: menu-fold 320ms var(--ease-move) backwards;
+    animation: menu-fold 280ms var(--ease-move) backwards;
   }
 }
 
@@ -276,8 +332,6 @@
   }
 }
 
-/* Browsers without popover (Firefox < 125): no buttons, the links wrap as a
-   plain row under the name instead. */
 @supports not selector(:popover-open) {
   .menu-toggle,
   .menu-close,
@@ -308,7 +362,6 @@
   }
 }
 
-/* ---- Icon buttons (header actions, social links) ---- */
 .icon-button {
   display: inline-grid;
   place-items: center;
@@ -326,8 +379,6 @@
     color var(--duration-quick) var(--ease-out),
     background-color var(--duration-quick) var(--ease-out);
 
-  /* Only where a pointer can hover: on touch screens :hover sticks after a
-     tap and left a grey disc behind the icon. */
   @media (hover: hover) {
     &:hover {
       background-color: var(--color-surface);
@@ -340,8 +391,6 @@
   }
 }
 
-/* Header icons: one set — 20px glyphs drawn with 1.5px lines — in slightly
-   tighter 36px buttons. */
 .header-actions {
   & .icon-button {
     min-inline-size: 2.25rem;
@@ -368,22 +417,16 @@
   }
 }
 
-/* More than two languages: a small code beside the icon tells them apart. */
 .lang-switch-code {
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   letter-spacing: 0.02em;
 }
 
-/* Phones (the compact layout): the header keeps search and the menu button;
-   language and color scheme move into the menu panel (.menu-prefs).
-   header-wide.css brings them back to the row. */
 .header-actions > :is(.lang-switch, .theme-toggle) {
   display: none;
 }
 
-/* The panel's settings: quiet text at the bottom, in normal flow below the
-   links so short viewports scroll cleanly instead of overlapping the list. */
 .menu-prefs {
   flex-shrink: 0;
   display: grid;
@@ -433,24 +476,18 @@
   background-color: var(--color-text-faint);
 }
 
-/* The scheme choices need the script. */
 @media (scripting: none) {
   .menu-prefs-scheme {
     display: none;
   }
 }
 
-/* ---- Color scheme toggle ----
-   Shown from the first paint (no layout shift); useless without scripts. */
 @media (scripting: none) {
   .theme-toggle {
     display: none;
   }
 }
 
-/* One glyph, two states. Light (offers dark): a small sun with its rays.
-   Dark (offers light): the disc grows, a shadow disc slides in to cut a
-   crescent, the rays turn away and fade. Transforms only, springy timing. */
 .theme-toggle-icon {
   inline-size: 1.25rem;
   block-size: 1.25rem;
@@ -467,7 +504,6 @@
     opacity 300ms var(--ease-out);
 }
 
-/* Light state (default). */
 .theme-toggle-body {
   transform: scale(0.52);
 }
@@ -480,8 +516,6 @@
   display: none;
 }
 
-/* Dark state: rendered dark either by the system (no light override) or by
-   an explicit dark override. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-color-scheme="light"]) .theme-toggle {
     & .theme-toggle-body { transform: scale(1); }
@@ -500,7 +534,6 @@
   & .theme-toggle-to-light { display: inline; }
 }
 
-/* Reduced motion: skip geometric translate/scale/rotate animation. */
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle-body,
   .theme-toggle-shade,
@@ -509,8 +542,6 @@
   }
 }
 
-/* Theme switch: every color glides to the new scheme at once
-   (js/modules/color-scheme.js adds the class for the duration). */
 :root.is-theme-fading,
 :root.is-theme-fading *,
 :root.is-theme-fading *::before,
@@ -521,7 +552,16 @@
   transition-delay: 0s !important;
 }
 
-/* …except the toggle glyph, which keeps its own spring. */
+.site-nav.is-theme-fading,
+.site-nav.is-theme-fading *,
+.site-nav.is-theme-fading *::before,
+.site-nav.is-theme-fading *::after {
+  transition-property: color, background-color, border-color, outline-color, fill, stroke, box-shadow, text-decoration-color !important;
+  transition-duration: var(--duration-base) !important;
+  transition-timing-function: var(--ease-out) !important;
+  transition-delay: 0s !important;
+}
+
 :root.is-theme-fading .theme-toggle-icon :is(circle, g) {
   transition-property: transform, opacity !important;
   transition-duration: 520ms, 300ms !important;
@@ -534,6 +574,13 @@
   :root.is-theme-fading *::before,
   :root.is-theme-fading *::after {
     transition-duration: 250ms !important;
+  }
+
+  .site-nav.is-theme-fading,
+  .site-nav.is-theme-fading *,
+  .site-nav.is-theme-fading *::before,
+  .site-nav.is-theme-fading *::after {
+    transition-duration: 150ms !important;
   }
 
   :root.is-theme-fading .theme-toggle-icon :is(circle, g) {

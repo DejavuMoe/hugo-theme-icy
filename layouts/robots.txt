@@ -1,9 +1,3 @@
-{{- /*
-  robots.txt (needs enableRobotsTXT = true in the site config).
-  Production: everything may be crawled; any other environment: nothing.
-  params.robots.blockAI = true additionally disallows known AI crawlers
-  (list in _partials/func/ai-crawlers.html).
-*/ -}}
 User-agent: *
 {{- if hugo.IsProduction }}
 Disallow:

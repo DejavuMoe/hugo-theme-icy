@@ -1,10 +1,3 @@
-{{- /*
-  repo-grid — lays out several `repo` cards in a responsive grid.
-    {{< repo-grid >}}
-      {{< repo url="…" >}}
-      {{< repo url="…" >}}
-    {{< /repo-grid >}}
-*/ -}}
 {{- with .Params }}{{ errorf "repo-grid shortcode takes no parameters: %s" $.Position }}{{ end }}
 {{- $inner := .Inner | strings.TrimSpace }}
 {{- if not (findRE `class="repo-card"` $inner 1) }}

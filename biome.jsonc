@@ -16,14 +16,10 @@
     "rules": {
       "preset": "recommended",
       "complexity": {
-        // !important is deliberate: theme fade, [hidden], reduced motion, and
-        // overriding inline styles from Chroma and Ecoku.
         "noImportantStyles": "off"
       },
       "style": {
-        // False positives with cascade layers and nesting.
         "noDescendingSpecificity": "off",
-        // String concatenation reads better than nested template literals.
         "useTemplate": "off"
       }
     }

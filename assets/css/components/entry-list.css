@@ -1,11 +1,4 @@
-/*
- * Entry list: one line per post — title on the start side, date on the end side.
- * Used by the home page (full dates) and archive / term pages (grouped by year,
- * month-day dates).
- */
-
 .entry-list {
-  /* Rows are separated by rhythm alone — no rules. */
   margin-block: calc(-1 * var(--space-2));
 }
 
@@ -34,7 +27,6 @@
   }
 }
 
-/* Status words (草稿, 受保护): a tiny hairline capsule, like the tag chips. */
 .entry-flag {
   display: inline-block;
   margin-inline-start: var(--space-2);
@@ -58,10 +50,6 @@
   color: var(--color-text-muted);
 }
 
-/* ---- Archive: year groups ----
-   A larger year with its post count as a superscript at its top right.
-   Even space around the heading: about as much above it (from the previous
-   group) as below it (to the first entry). */
 .year-group + .year-group {
   margin-block-start: var(--space-6);
 }
@@ -89,7 +77,6 @@
   line-height: 1;
 }
 
-/* ---- Plain child-page list (non-blog sections) ---- */
 .page-links {
   display: grid;
   gap: var(--space-5);
@@ -106,12 +93,6 @@
   }
 }
 
-/* ---- Taxonomy index ----
-   A book-style index. Groups by initial flow through columns and never
-   split; each tag is a row: name, a dotted leader, the post count set
-   flush right in figures. The accent is kept for interaction only — the
-   initials are set in the heading colour, the leaders are hairline dots,
-   the counts faint. */
 .term-index {
   columns: 3 12rem;
   column-gap: var(--space-7);

@@ -1,13 +1,3 @@
-/*
- * Header, one row: name · links · actions. Not imported by core.css — the
- * head/header-layout.html partial wraps these rules in a container query on
- * .site-header whose breakpoint is computed at build time from the site
- * name / wordmark and the menu, and inlines the result in <head>.
- */
-/* The links and the icons read as one group at the end of the row: the last
-   link sits as far from the first icon as two icons from each other (16px
-   between glyphs: the link padding and the button padding, less 4px). The
-   name keeps 32px of clearance. */
 .header-inner {
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
   grid-template-areas: "brand nav actions";
@@ -22,9 +12,6 @@
   margin-inline-start: calc(-1 * var(--space-1));
 }
 
-/* The nav is a popover in the compact layout; here it is a plain part of the
-   row again (overriding the browser's popover defaults), and the menu and
-   close buttons go away. */
 .site-nav[popover],
 .site-nav[popover]:not(:popover-open) {
   position: static;
@@ -38,6 +25,14 @@
   background: none;
   color: inherit;
   overflow: visible;
+  opacity: 1;
+  clip-path: none;
+  transition: none;
+
+  & > :not(.menu-close) {
+    opacity: 1;
+    transition: none;
+  }
 }
 
 .menu-toggle,
@@ -46,7 +41,6 @@
   display: none;
 }
 
-/* Language and color scheme are icons in the row again. */
 .header-actions > .lang-switch {
   display: inline-grid;
 }
@@ -57,8 +51,9 @@
   }
 }
 
-/* Plain words; the current one over a short accent bar. */
 .site-menu {
+  flex-direction: row;
+  align-items: initial;
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -73,9 +68,15 @@
   & a {
     padding: var(--space-2) var(--space-3);
     border-radius: 0;
+    font-size: 0.9375rem;
+    font-weight: var(--weight-regular);
+    letter-spacing: normal;
+    text-decoration: none;
 
     &:is([aria-current="page"], [aria-current="true"]) {
       background-color: transparent;
+      font-weight: var(--weight-medium);
+      text-decoration: none;
     }
 
     &::after {
@@ -88,7 +89,10 @@
       background-color: var(--color-accent);
       scale: 0 1;
       transform-origin: left center;
-      transition: scale var(--duration-base) var(--ease-out);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: scale var(--duration-base) var(--ease-out);
+      }
     }
 
     &:dir(rtl)::after {

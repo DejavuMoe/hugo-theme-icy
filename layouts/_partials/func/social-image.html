@@ -1,18 +1,6 @@
-{{- /*
-  The image used for social previews (Open Graph, Twitter Card, JSON-LD).
-  First match wins:
-    1. front matter `images` (first entry; bundle, assets/, static/ or URL)
-    2. the bundle image named cover.*, feature.* or thumbnail.*
-    3. site.Params.images (first entry)
-  Local raster images larger than 1200px wide are scaled to 1200px (JPEG for
-  widest crawler support) and report their real size and type.
-  Call with partialCached (key: page path). Params: page.
-  Returns dict url (absolute), width, height, type — or nil.
-*/ -}}
 {{- $page := . }}
 {{- $src := "" }}
 {{- $res := false }}
-{{- /* `images` is a list; a single string is accepted as a one-entry list. */}}
 {{- with $page.Params.images }}
   {{- if reflect.IsSlice . }}{{ $src = index . 0 }}{{ else }}{{ $src = . | string }}{{ end }}
 {{- else }}

@@ -1,10 +1,3 @@
-/*
- * details — native disclosure as a hairline card (the same shape as repo
- * cards and code blocks); consecutive blocks stack as a list of cards.
- * Opening animates where ::details-content and interpolate-size exist;
- * elsewhere js/modules/details.js slides the page below to its place.
- */
-
 .details {
   --card-edge: var(--color-rule);
 
@@ -22,7 +15,6 @@
   margin-block-start: 1.25em;
 }
 
-/* Consecutive blocks read as one list of cards. */
 .prose > .details + .details {
   margin-block-start: var(--space-2);
 }
@@ -43,7 +35,6 @@
     display: none;
   }
 
-  /* Chevron drawn with borders: no icon request, follows currentColor. */
   &::after {
     content: "";
     flex-shrink: 0;
@@ -54,7 +45,6 @@
     border-inline-end: 1.5px solid var(--color-text-muted);
     rotate: 45deg;
     translate: 0 -0.15em;
-    transition: rotate var(--duration-base) var(--ease-out), translate var(--duration-base) var(--ease-out);
   }
 
   .details[open] > &::after {
@@ -72,6 +62,7 @@
 }
 
 .details-content {
+  display: flow-root;
   padding: 0 var(--space-5) var(--space-5);
 
   & > * + * {
@@ -79,7 +70,6 @@
   }
 }
 
-/* details.js: the text of a block that has just closed, on its way out. */
 .details.is-closing::details-content {
   position: absolute;
   inset-inline: 0;
@@ -87,6 +77,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .details-summary::after {
+    transition: rotate var(--duration-base) var(--ease-out), translate var(--duration-base) var(--ease-out);
+  }
+
   @supports (interpolate-size: allow-keywords) {
     .details::details-content {
       block-size: 0;

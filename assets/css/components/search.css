@@ -1,5 +1,3 @@
-/* Search form and results. */
-
 .search-form {
   margin-block-end: var(--space-5);
 }
@@ -61,7 +59,7 @@
 }
 
 .search-results {
-  position: relative; /* results on their way out keep their place */
+  position: relative;
 }
 
 .search-result {

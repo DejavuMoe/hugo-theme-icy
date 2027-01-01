@@ -1,10 +1,3 @@
-/**
- * Back to top: the button appears once the reader is about a screen down
- * and its ring fills with reading progress. One passive scroll listener,
- * at most one update per frame, compositor-friendly property changes. The
- * page height is measured only when it changes (window resize, or content
- * growing: images, comments, unlocked posts), not on every scroll frame.
- */
 import { prefersReducedMotion, rafThrottle } from "./dom.js";
 
 export function initBackToTop() {
@@ -12,13 +5,24 @@ export function initBackToTop() {
   if (!button) return;
   button.hidden = false;
 
-  let max = null; // scrollable height; null = measure again
+  let max = null;
+  let lastVisible = null;
+  let lastProgress = "";
 
   const update = () => {
-    max ??= document.documentElement.scrollHeight - window.innerHeight;
     const y = window.scrollY;
-    button.toggleAttribute("data-visible", y > window.innerHeight * 0.8);
-    button.style.setProperty("--progress", max > 0 ? Math.min(1, y / max).toFixed(4) : "0");
+    const visible = y > window.innerHeight * 0.8;
+    if (visible !== lastVisible) {
+      lastVisible = visible;
+      button.toggleAttribute("data-visible", visible);
+    }
+    if (!visible) return;
+    max ??= document.documentElement.scrollHeight - window.innerHeight;
+    const progress = max > 0 ? Math.min(1, y / max).toFixed(4) : "0";
+    if (progress !== lastProgress) {
+      lastProgress = progress;
+      button.style.setProperty("--progress", progress);
+    }
   };
   const schedule = rafThrottle(update);
   const remeasure = () => {
@@ -35,7 +39,6 @@ export function initBackToTop() {
 
   button.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    // Keyboard users land on the page start, not on a vanished button.
     document.getElementById("main")?.focus({ preventScroll: true });
   });
 }

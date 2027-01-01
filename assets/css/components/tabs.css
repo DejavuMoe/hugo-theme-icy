@@ -1,11 +1,3 @@
-/*
- * tabs — a hairline card (same shape as code blocks and repo cards): a row
- * of pill tabs inside the top edge, the panel below. Panels keep their own
- * natural height.
- * Without JavaScript (scripting: none) every panel shows under its own title
- * and the bar is hidden.
- */
-
 .prose > .tabs {
   margin-block: 1.25em;
 }
@@ -50,8 +42,6 @@
   }
 }
 
-/* While tabs change (tabs-motion.js) the selected tab's pill is a box of its
-   own below the labels, on its way from the last tab. */
 .tabs.is-changing {
   position: relative;
 
@@ -74,8 +64,6 @@
   }
 }
 
-/* The label is as wide as its selected (heavier) weight, so selecting a tab
-   does not nudge the tabs beside it. */
 .tabs-tab-label {
   display: inline-grid;
 
@@ -98,7 +86,6 @@
     margin-block-start: 1em;
   }
 
-  /* A code block inside a panel drops its own frame. */
   & > :is(.code-block, .highlight):only-child,
   & > .tabs-panel-title + :is(.code-block, .highlight):last-child {
     border: 0;
@@ -111,14 +98,10 @@
   }
 }
 
-/* Inactive panels use hidden="until-found", which keeps their box (for
-   find-in-page) but not their content: collapse the box completely. */
 .tabs-panel[hidden="until-found"] {
   padding: 0;
 }
 
-/* A panel holding just a code block: the code fills the card's lower part
-   with a slim inset instead of nesting a second card. */
 .tabs-panel:not([hidden]):has(> :is(.code-block, .highlight):only-child),
 .tabs-panel:not([hidden]):has(> .tabs-panel-title + :is(.code-block, .highlight):last-child) {
   padding: var(--space-2);
@@ -128,14 +111,11 @@
   display: none;
 }
 
-/* No JavaScript: show every panel with its title. */
 @media (scripting: none) {
   .tabs-list {
     display: none;
   }
 
-  /* hidden="until-found" is plain [hidden] (display: none) where it is not
-     supported (Firefox < 139, Safari < 26). */
   .tabs-panel[hidden] {
     display: block;
     content-visibility: visible;

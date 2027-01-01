@@ -1,12 +1,3 @@
-{{- /*
-  <img> for a resolved media item (func/resolve-media.html).
-  - Intrinsic width/height so the browser reserves space (no layout shift).
-  - Raster resources get a WebP srcset with explicit `sizes`. (`sizes="auto"`
-    is not used: these images size to their content, and with no definite
-    width the browser would fall back to a 300px slot.)
-  Params (dict): media, alt, sizes (optional), widths (optional slice of ints),
-  loading ("lazy"|"eager"), class, fetchpriority (optional, e.g. "high" for the cover).
-*/ -}}
 {{- $m := .media }}
 {{- $widths := .widths | default (slice 480 800 1200 1600) }}
 {{- $srcset := slice }}
@@ -33,4 +24,4 @@
   {{- with .class }} class="{{ . }}"{{ end }}
   {{- with .fetchpriority }} fetchpriority="{{ . }}"{{ end }}
   loading="{{ $loading }}" decoding="async">
-{{- /* chomp trailing newline */ -}}
+{{- "" -}}

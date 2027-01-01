@@ -1,16 +1,8 @@
-/**
- * Copy buttons for code blocks. Copies the code text without line numbers;
- * the result is announced through one shared polite live region, and the
- * button shows it briefly: data-state="copied" | "failed" drives the icon
- * morph (copy -> drawn check) and the label crossfade in CSS. Without the
- * Clipboard API (a site opened over plain http on the LAN) the legacy copy
- * command copies from a temporary textarea.
- */
 import { claim } from "./content-ready.js";
 
 const RESET_MS = 2000;
 
-let status = null; // one shared polite live region
+let status = null;
 
 async function copyText(text, button) {
   if (navigator.clipboard) return navigator.clipboard.writeText(text);
@@ -48,7 +40,6 @@ export function initCodeCopy(root = document) {
       if (!code) return;
       const clone = code.cloneNode(true);
       for (const el of clone.querySelectorAll(".ln, .lnt")) el.remove();
-      // Line-number tables keep the code in the last cell.
       const cells = block.querySelectorAll(".lntd:last-child code");
       const text = cells.length ? [...cells].map((c) => c.textContent).join("") : clone.textContent;
 
@@ -59,7 +50,6 @@ export function initCodeCopy(root = document) {
       } catch {
         state = "failed";
       }
-      // Clicked again while still confirming: restart the animation.
       delete button.dataset.state;
       void button.offsetWidth;
       button.dataset.state = state;

@@ -1,17 +1,3 @@
-{{- /*
-  Audio player — one track. Used by the `music` shortcode (variant "single")
-  and by `playlist` rows (variant "row").
-
-  Ships a native <audio controls> so it works without JS; audio.js swaps in
-  the custom controls (cover doubles as the play button, seek bar, time).
-
-  Params (dict):
-    page      page (bundle lookup, feature registration)
-    track     dict: src (required), title, artist, cover, original, date, device
-    variant   "single" | "row"
-    label     shortcode name for error messages
-    position  caller position for error messages
-*/ -}}
 {{- $page := .page }}
 {{- $t := .track }}
 {{- $variant := .variant | default "single" }}
@@ -31,8 +17,6 @@
 {{- $details := slice }}
 {{- with $t.original }}{{ $details = $details | append (T "originalArtist" (dict "Name" .)) }}{{ end }}
 {{- with $t.date }}
-  {{- /* Accept "2024-05-12", "2024-05-12 21:30", full RFC 3339 or a front
-       matter date; anything unparseable is shown as written. */}}
   {{- $raw := . }}
   {{- $value := $raw }}
   {{- if and (eq (printf "%T" $raw) "string") (findRE `^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$` $raw) }}
@@ -79,4 +63,4 @@
     {{ "<!--ui-->" | safeHTML }}<p class="media-error" role="status"><span>{{ T "mediaError" }}</span> <button class="media-retry" type="button" data-retry>{{ T "retry" }}</button> <a href="{{ $audio.url }}">{{ T "openFile" }}</a></p>{{ "<!--/ui-->" | safeHTML }}
   </div>
 </figure>
-{{- /* chomp trailing newline */ -}}
+{{- "" -}}

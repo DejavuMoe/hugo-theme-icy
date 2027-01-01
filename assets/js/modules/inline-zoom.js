@@ -1,21 +1,6 @@
-/**
- * Inline images (stickers and icons in a line of text) can be seen larger:
- * hovering with a mouse, or tapping on a touch screen, shows a small card with
- * the picture at a readable size. The card sits above the
- * image (below when there is no room), so the line itself stays readable.
- *
- * Mouse: the card follows a short hover (no flicker when the pointer only
- * passes by) and leaves with the pointer. Touch: a tap shows it, the next
- * tap anywhere hides it. Escape and scrolling close it too. On touch, an
- * image inside a link is left to the link.
- *
- * The card is one manual popover on <body>: the top layer, so nothing clips
- * it and it stays above dialogs. One delegated set of listeners covers images
- * inserted later as well.
- */
-const MAX_SIZE_REM = 7.5; // display height of the picture, at most
-const MIN_SCALE = 2.5; // never smaller than this × the inline size
-const GAP = 8; // between the card and the image, and to the viewport edge
+const MAX_SIZE_REM = 7.5;
+const MIN_SCALE = 2.5;
+const GAP = 8;
 const HOVER_IN_MS = 120;
 const HOVER_OUT_MS = 80;
 const AUTO_CLOSE_MS = 5000;
@@ -49,8 +34,6 @@ export function initInlineZoom() {
     const rect = img.getBoundingClientRect();
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : rect.width / rect.height || 1;
-    // A readable size, never upscaled past the file itself (unless the file
-    // is smaller than a useful preview at all).
     let height = Math.min(MAX_SIZE_REM * rem, img.naturalHeight || Infinity);
     height = Math.max(height, rect.height * MIN_SCALE);
     let width = height * ratio;
@@ -63,8 +46,6 @@ export function initInlineZoom() {
     picture.src = img.currentSrc || img.src;
     picture.style.cssText = `inline-size:${width}px;block-size:${height}px`;
 
-    // Open first, then measure the card (offset sizes ignore the entry
-    // scale) and place it.
     if (el.popover && !el.matches(":popover-open")) el.showPopover();
     else if (!el.popover) el.toggleAttribute("data-open", true);
     const box = { width: el.offsetWidth, height: el.offsetHeight };
@@ -74,7 +55,6 @@ export function initInlineZoom() {
     const left = Math.min(Math.max(rect.left + rect.width / 2 - box.width / 2, GAP), window.innerWidth - box.width - GAP);
     el.style.left = `${left}px`;
     el.style.top = `${top}px`;
-    // Grow out of the inline image.
     el.style.transformOrigin = `${rect.left + rect.width / 2 - left}px ${rect.top + rect.height / 2 - top}px`;
 
     current = img;
@@ -95,13 +75,11 @@ export function initInlineZoom() {
   const target = (event) =>
     event.target instanceof Element ? event.target.closest(".inline-image") : null;
 
-  // Mouse: a short hover shows it; leaving hides it.
   document.addEventListener("pointerover", (event) => {
     if (event.pointerType !== "mouse") return;
     const img = target(event);
     if (!img || img === current) return;
     window.clearTimeout(timer);
-    // Moving from one inline image to the next switches at once.
     timer = window.setTimeout(() => show(img), isOpen() ? 0 : HOVER_IN_MS);
   });
   document.addEventListener("pointerout", (event) => {
@@ -112,7 +90,6 @@ export function initInlineZoom() {
     if (img === current) timer = window.setTimeout(hide, HOVER_OUT_MS);
   });
 
-  // Touch and pen: a tap toggles it; a tap anywhere else closes it.
   document.addEventListener("pointerup", (event) => {
     if (event.pointerType === "mouse") return;
     const img = target(event);
@@ -128,13 +105,9 @@ export function initInlineZoom() {
     if (event.key === "Escape" && current) hide();
   });
 
-  // A real scroll closes it; tiny scroll-anchoring nudges (content loading
-  // above) do not.
   window.addEventListener("scroll", () => {
     if (current && Math.abs(window.scrollY - openedAt) > 24) hide();
   }, { passive: true });
-  // A resize closes it too, but not the height-only one of a mobile browser
-  // showing or hiding its address bar.
   let width = window.innerWidth;
   window.addEventListener("resize", () => {
     if (window.innerWidth === width) return;

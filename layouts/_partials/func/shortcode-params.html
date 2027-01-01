@@ -1,8 +1,3 @@
-{{- /*
-  Validate a shortcode's parameters: named only, and only known names.
-  Unknown names fail the build (catches typos such as `captoin`).
-  Params (dict): ctx (shortcode context), name (shortcode name), allowed (slice).
-*/ -}}
 {{- $allowed := slice }}
 {{- range .allowed }}{{ $allowed = $allowed | append (lower .) }}{{ end }}
 {{- with .ctx.Params }}

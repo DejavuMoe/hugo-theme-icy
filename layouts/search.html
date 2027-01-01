@@ -1,8 +1,3 @@
-{{- /*
-  Search page: `layout = "search"` in front matter (e.g. content/search.md).
-  The form is a plain GET form, so ?q= links work and the browser's back
-  button restores queries; search.js reads the indexes and renders results.
-*/ -}}
 {{ define "main" }}
 {{- partial "assets/use.html" (dict "page" . "feature" "search") }}
 {{- $index := partialCached "func/search-index.html" "search-index" }}
@@ -30,7 +25,6 @@
     <input id="search-input" class="search-input" type="search" name="q"
       placeholder="{{ .Params.placeholder | default (T "searchPlaceholder") }}" autocomplete="off" spellcheck="false" enterkeyhint="search" autofocus>
   </span>
-  {{- /* An explicit submit button (WCAG H32), invisible: Enter submits as before. */}}
   <button class="visually-hidden" type="submit">{{ T "search" }}</button>
 </form>
 

@@ -202,35 +202,28 @@ describe("repo-lint rules", () => {
 
     assert.match(lintDarkPalette(":root { --accent: #b75133; }")[0], /missing --night-950/);
 
-    // A stale fallback literal: the formula moved, the literal did not.
     const stale = lintDarkPalette(tokens({ accentDarkHex: "#e48a6b" }));
     assert.equal(stale.length, 1);
     assert.match(stale[0], /fallback --accent-dark is #e48a6b, but its formula gives #e68d73/);
 
-    // The same for the ink, which a different branch reads.
     const staleInk = lintDarkPalette(tokens({ faintHex: "#9a9594" }));
     assert.equal(staleInk.length, 1);
     assert.match(staleInk[0], /fallback --night-500 is #9a9594, but its formula gives #999493/);
 
-    // The lift is clamped at both ends: a very dark accent and a very light one.
     assert.ok(lintDarkPalette(tokens().replace("#b75133", "#5a1f0e")).some((e) => /--accent-dark is #e68d73, but its formula gives #cf9484/.test(e)));
     assert.ok(lintDarkPalette(tokens().replace("#b75133", "#ffb199")).some((e) => /--accent-dark is #e68d73, but its formula gives #f3b39f/.test(e)));
 
-    // A formula this check cannot read is an error, not a pass.
     const unread = lintDarkPalette(tokens({ faint: "oklch(from var(--accent) 60% 0.006 h)" }));
     assert.equal(unread.length, 1);
     assert.match(unread[0], /--night-500: this check cannot read oklch\(from var\(--accent\) 60% 0\.006 h\)/);
     assert.match(lintDarkPalette(tokens().replace("--accent: #b75133", "--accent: #b53"))[0], /--accent must be a #rrggbb or oklch/);
 
-    // A declaration quoted in a comment is not a declaration.
     assert.deepEqual(lintDarkPalette(`/* was --night-950: #241f1e; e.g. --accent: #2563eb; */\n${tokens()}`), []);
 
-    // Faint text too dim for a floating panel: named with its ratio.
     const dim = lintDarkPalette(tokens({ faint: "oklch(from var(--accent) 0.64 0.006 h)", faintHex: "#908b8a" }));
     assert.equal(dim.length, 1);
     assert.match(dim[0], /--night-500 \(#908b8a\) has a contrast of 4\.\d\d on --night-850/);
 
-    // A panel too light for the ink on it.
     assert.ok(lintDarkPalette(tokens({ raised: "oklch(0.34 0.014 285.1)" })).some((e) => /on --night-850/.test(e)));
     assert.match(lintDarkPalette(tokens({ raised: "var(--night-900)" }))[0], /--night-850 must be a #rrggbb or oklch/);
   });
@@ -243,7 +236,6 @@ describe("repo-lint rules", () => {
       await fs.writeFile(path.join(dir, "layouts/_partials/func/brand.html"), brand(DARK_GROUND));
       await fs.writeFile(path.join(dir, "hugo.toml"), config(DARK_GROUND));
       assert.deepEqual(await checkThemeHardcodingAndTokens(dir), []);
-      // Single quotes, and an older value left in a comment above the live one.
       await fs.writeFile(path.join(dir, "hugo.toml"), `[params]\n  [params.brand.themeColor]\n    # dark = "#241f1e"\n    dark = '${DARK_GROUND}'\n`);
       assert.deepEqual(await checkThemeHardcodingAndTokens(dir), []);
 

@@ -1,12 +1,3 @@
-/*
- * Table of contents — one list, two presentations:
- *   wide   (page container >= 75rem): sticky rail in the end gutter
- *   narrow: floating button -> bottom-sheet popover
- * Both are rendered in HTML, so each works without JS; js/modules/toc.js only
- * marks the current section and closes the sheet after a jump.
- */
-
-/* ---- The list itself ---- */
 .toc-title {
   margin-block-end: var(--space-3);
   color: var(--color-text-muted);
@@ -34,8 +25,6 @@
     text-decoration: none;
     transition: color var(--duration-quick) var(--ease-out);
 
-    /* Current-section marker on the inline-start edge; toc.js brings it over
-       from the last section. */
     &::before {
       content: "";
       position: absolute;
@@ -60,7 +49,6 @@
   }
 }
 
-/* ---- Rail (wide only) ---- */
 .toc-rail {
   display: none;
 }
@@ -79,54 +67,38 @@
       margin-inline-start: var(--aside-gap);
       overflow-y: auto;
       overscroll-behavior: contain;
-      /* Scrolls itself to the current item (toc.js); no visible scrollbar. */
       scrollbar-width: none;
     }
 
-    /* Only the current section's sub-headings unfold, so a long contents list
-       never runs past the screen. Without JS (no current item) the rail shows
-       the top level. */
     .toc-rail .toc-list .toc-list {
       block-size: 0;
       overflow: clip;
       visibility: hidden;
-      transition:
-        block-size var(--duration-base) var(--ease-out),
-        visibility var(--duration-base) allow-discrete;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          block-size var(--duration-base) var(--ease-out),
+          visibility var(--duration-base) allow-discrete;
+      }
     }
 
-    /* Once unfolded it no longer clips: the marker enters from outside. */
     .toc-rail li:has(a[aria-current="location"]) > .toc-list {
       block-size: auto;
       overflow: visible;
       visibility: visible;
-      transition:
-        block-size var(--duration-base) var(--ease-out),
-        visibility var(--duration-base) allow-discrete,
-        overflow var(--duration-base) step-end allow-discrete;
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          block-size var(--duration-base) var(--ease-out),
+          visibility var(--duration-base) allow-discrete,
+          overflow var(--duration-base) step-end allow-discrete;
+      }
     }
   }
 }
 
-/* ---- Floating button + sheet (narrow) ----
-   A small card that grows out of the button, not a full-width drawer: the
-   reader keeps their place in the text behind it. */
-/* The button itself is a .fab (components/fab.css), and the card starts as
-   one: --toc-open runs from 0 (the button's circle) to 1 (the card), moving
-   the card's surface (::before) and the clip of its content together. */
-
-@property --toc-open {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
-
 .toc-sheet[popover] {
-  --shut: calc(1 - var(--toc-open));
   --fab: 2.75rem;
-  /* From the card's edges to the button's, below and to the side. */
-  --below: calc(var(--shut) * (100% + var(--space-3)));
-  --under: calc(var(--shut) * -1 * (var(--fab) + var(--space-3)));
 
   position: fixed;
   flex-direction: column;
@@ -145,19 +117,21 @@
   &::before {
     content: "";
     position: absolute;
-    inset-block: calc(var(--below) + var(--shut) * 2px - 1px) calc(var(--under) - 1px);
-    inset-inline: calc(var(--shut) * (100% + 2px - var(--fab)) - 1px) -1px;
+    inset: -1px;
     z-index: -1;
     border: var(--rule);
-    border-radius: calc(var(--radius-l) + var(--shut) * (var(--fab) / 2 - var(--radius-l)));
+    border-radius: var(--radius-l);
     background-color: var(--color-raised);
     box-shadow: var(--shadow-float);
-    /* The first and last moments, over the button's own icon. */
-    opacity: calc(var(--toc-open) * 8);
+    transform-origin: 100% 100%;
   }
 
   &:dir(rtl) {
     inset-inline-end: max(var(--space-4), env(safe-area-inset-left));
+
+    &::before {
+      transform-origin: 0% 100%;
+    }
   }
 
   &:popover-open {
@@ -169,17 +143,9 @@
   }
 }
 
-/* Clipped (with its scrollbar) to the card's surface at every moment. */
 .toc-sheet-scroll {
-  --side: calc(var(--shut) * (100% - var(--fab)));
-
-  clip-path: inset(var(--below) 0 var(--under) var(--side) round calc(var(--radius-l) - 1px));
+  clip-path: inset(0 0 0 0 round calc(var(--radius-l) - 1px));
   min-block-size: 0;
-
-  &:dir(rtl) {
-    clip-path: inset(var(--below) var(--side) var(--under) 0 round calc(var(--radius-l) - 1px));
-  }
-
   padding-block: var(--space-4);
   padding-inline: var(--space-3) var(--space-4);
   overflow-y: auto;
@@ -193,25 +159,86 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .toc-sheet[popover] {
-    --toc-open: 0;
+    --toc-drop: calc(var(--fab) + var(--space-3));
 
+    translate: 0 var(--toc-drop);
     transition:
-      --toc-open var(--duration-panel) var(--ease-out),
+      translate var(--duration-panel) var(--ease-out),
       display var(--duration-panel) allow-discrete,
       overlay var(--duration-panel) allow-discrete;
+    transition-behavior: allow-discrete;
 
     &::backdrop {
-      opacity: var(--toc-open);
+      opacity: 0;
+      transition:
+        opacity var(--duration-panel) var(--ease-out),
+        display var(--duration-panel) allow-discrete,
+        overlay var(--duration-panel) allow-discrete;
+      transition-behavior: allow-discrete;
+    }
+
+    &::before {
+      scale: 0.18 0.14;
+      opacity: 0;
+      transition:
+        scale var(--duration-panel) var(--ease-out),
+        opacity 60ms linear;
+    }
+
+    & .toc-sheet-scroll {
+      clip-path: inset(calc(100% - var(--fab)) 0 0 calc(100% - var(--fab)) round calc(var(--radius-l) - 1px));
+      opacity: 0;
+      transition:
+        clip-path var(--duration-panel) var(--ease-out),
+        opacity calc(var(--duration-panel) * 0.3) linear;
+    }
+
+    &:dir(rtl) .toc-sheet-scroll {
+      clip-path: inset(calc(100% - var(--fab)) calc(100% - var(--fab)) 0 0 round calc(var(--radius-l) - 1px));
     }
 
     &:popover-open {
-      --toc-open: 1;
+      translate: 0 0;
 
-      @starting-style {
-        --toc-open: 0;
+      &::backdrop {
+        opacity: 1;
       }
 
-      /* The entries come in once the card is mostly open, one by one. */
+      &::before {
+        scale: 1;
+        opacity: 1;
+      }
+
+      & .toc-sheet-scroll {
+        clip-path: inset(0 0 0 0 round calc(var(--radius-l) - 1px));
+        opacity: 1;
+        transition:
+          clip-path var(--duration-panel) var(--ease-out),
+          opacity 80ms linear;
+      }
+
+      @starting-style {
+        translate: 0 var(--toc-drop);
+
+        &::backdrop {
+          opacity: 0;
+        }
+
+        &::before {
+          scale: 0.18 0.14;
+          opacity: 0;
+        }
+
+        & .toc-sheet-scroll {
+          clip-path: inset(calc(100% - var(--fab)) 0 0 calc(100% - var(--fab)) round calc(var(--radius-l) - 1px));
+          opacity: 0;
+        }
+
+        &:dir(rtl) .toc-sheet-scroll {
+          clip-path: inset(calc(100% - var(--fab)) calc(100% - var(--fab)) 0 0 round calc(var(--radius-l) - 1px));
+        }
+      }
+
       & :is(.toc-title, .toc-sheet-scroll > .toc-list > li) {
         animation: toc-entry var(--duration-base) var(--ease-out) calc(var(--duration-panel) * 0.4 + var(--i, 7) * 25ms) backwards;
       }
@@ -223,11 +250,6 @@
       & li:nth-child(4) { --i: 4; }
       & li:nth-child(5) { --i: 5; }
       & li:nth-child(6) { --i: 6; }
-    }
-
-    &:not(:popover-open) .toc-sheet-scroll {
-      opacity: 0;
-      transition: opacity calc(var(--duration-panel) * 0.3) linear;
     }
   }
 }
@@ -260,9 +282,6 @@
   }
 }
 
-/* Rail fits: drop the narrow-screen controls. Kept last so it wins over the
-   .toc-fab display above (same layer, same specificity). A sheet still open
-   from a narrower window hides too (toc.js also closes it). */
 @container page (inline-size >= 75rem) {
   .toc-fab,
   .toc-sheet,
@@ -271,7 +290,6 @@
   }
 }
 
-/* Use the TOC already inside the article when there is no popover. */
 @supports not selector(:popover-open) {
   .toc-fab,
   .toc-sheet {

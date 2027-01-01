@@ -1,11 +1,3 @@
-{{- /*
-  URL of a square-ish WebP thumbnail of an image resource (cropped to fill).
-  SVG and GIF (vector / animated) and anything that is not an image keep
-  their own URL.
-
-  Params (dict): resource, size (e.g. "160x160"), quality (default 80).
-  Returns string (RelPermalink).
-*/ -}}
 {{- $res := .resource }}
 {{- $url := $res.RelPermalink }}
 {{- if and (eq $res.ResourceType "image") (not (in (slice "svg" "gif") $res.MediaType.SubType)) }}

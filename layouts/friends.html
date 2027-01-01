@@ -1,18 +1,3 @@
-{{- /*
-  Friends (blogroll): `layout = "friends"` in front matter.
-  Entries come from data/friends.yaml — a list of { name, url, avatar, description }.
-  On a multilingual site `description` may be a map by language code
-  ({ en: "…", zh-cn: "…" }); the current language's text is shown, else the
-  default language's.
-  The page's own Markdown sits above the list; child pages (e.g. "how to
-  exchange links") are listed below it.
-
-  - Avatars resolve like other media (bundle, assets/, static/, URL). Remote
-    avatars are fetched at build time and served from this site; missing or
-    unreachable ones fall back to the name's initial.
-  - Links carry rel="friend" (XFN) and, when params.friends.ref is set, a
-    `ref` query parameter.
-*/ -}}
 {{ define "main" }}
 {{- partial "assets/use.html" (dict "page" . "feature" "friends") }}
 <header class="page-heading">
@@ -34,12 +19,8 @@
     {{- if not (in (slice "http" "https") $u.Scheme) }}{{ errorf "friends: url must be http(s), got %q %s" $f.url $where }}{{ end }}
     {{- $href := $f.url }}
     {{- if and $ref (not ($u.Query.Get "ref")) }}
-      {{- /* The query goes before any #fragment. */}}
       {{- $base := index (split $f.url "#") 0 }}
       {{- $fragment := cond (ne $base $f.url) (printf "#%s" $u.Fragment) "" }}
-      {{- /* ":" and "/" are allowed as they are in a query (RFC 3986), so
-           ref=https://example.com stays readable instead of https%3A%2F%2F…;
-           everything else that could end the value is still escaped. */}}
       {{- $value := urlquery $ref | replaceRE "%3[Aa]" ":" | replaceRE "%2[Ff]" "/" }}
       {{- $href = printf "%s%sref=%s%s" $base (cond (strings.Contains $base "?") "&" "?") $value $fragment }}
     {{- end }}
@@ -50,7 +31,6 @@
       {{- with $m.resource }}
         {{- $avatar = partial "func/thumb.html" (dict "resource" . "size" "96x96") }}
       {{- else }}
-        {{- /* static/ files are local; an unfetchable remote URL falls back to the initial. */}}
         {{- if not (urls.Parse $m.url).IsAbs }}{{ $avatar = $m.url }}{{ end }}
       {{- end }}
     {{- end }}

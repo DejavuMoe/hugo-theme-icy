@@ -1,34 +1,11 @@
-{{- /*
-  Protected (password) post: front matter
-
-    [protected]
-      enabled = true
-      password = "…"
-      hint = "optional, shown above the form"
-
-  What the published page reveals: title, date, a lock form. The content and
-  every file in the page bundle are encrypted after the build by
-  tools/protect/seal.mjs (PBKDF2-SHA-256 + AES-256-GCM); the browser decrypts
-  them with Web Crypto. Before sealing, the page carries the plaintext in two
-  build markers — `hugo server` uses them so authors can preview the unlock
-  flow; production output MUST be sealed (and verified) before deploying.
-
-  Boundary: this hides content in the client; it is not server-side access
-  control. The ciphertext is public and weak passwords can be guessed offline.
-*/ -}}
 {{- $p := .Params.protected }}
 {{- $password := printf "%v" ($p.password | default "") }}
 {{- if not $password }}
   {{- errorf "protected page %s needs protected.password" .File.Path }}
 {{- end }}
 {{- range slice "article" "prose" "protected" }}{{ partial "assets/use.html" (dict "page" $ "feature" .) }}{{ end }}
-{{- /* Render the content now: shortcodes and render hooks register the
-     features the unlocked content needs, so their assets are on the page. */}}
 {{- $content := .Content | string }}
 {{- if strings.Contains $content "footnote-ref" }}{{ partial "assets/use.html" (dict "page" . "feature" "footnotes") }}{{ end }}
-{{- /* A deploy reminder, so never in `hugo server` (where output is not
-     deployed and --panicOnWarning must keep working). A CI that always seals
-     can silence it with ignoreLogs = ['icy-protected-unsealed']. */}}
 {{- if and hugo.IsProduction (not hugo.IsServer) }}
   {{- warnidf "icy-protected-unsealed" "icy: %s is password-protected; run tools/protect/seal.mjs (and verify.mjs) on the output before deploying" .RelPermalink }}
 {{- end }}
@@ -75,11 +52,9 @@
     <div class="protected-content" data-protected-content hidden tabindex="-1"></div>
   </div>
 
-
   {{- partial "comments.html" . }}
 </article>
 
-{{- /* Build markers, consumed and removed by tools/protect/seal.mjs. */}}
 {{- $terms := slice }}
 {{- range $taxonomy, $_ := site.Taxonomies }}
   {{- range $.GetTerms $taxonomy }}{{ $terms = $terms | append .RelPermalink }}{{ end }}

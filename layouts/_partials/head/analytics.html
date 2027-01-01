@@ -1,18 +1,3 @@
-{{- /*
-  Analytics. Enabled when params.analytics.provider is set; a page opts out
-  with `analytics = false`. Provider: plausible (Plausible Community Edition,
-  self-hosted, or plausible.io): params.analytics.plausible.scriptURL
-  (required), endpoint (optional). For another service, use the
-  extend/head.html partial instead.
-
-  Plausible: settings go into a JSON data block (inert, CSP-friendly), read
-  by a small deferred module that queues plausible.init() before Plausible's
-  own deferred script runs (deferred scripts execute in document order).
-  Plausible does not record visits from localhost, so development builds
-  never pollute the statistics.
-
-  Context: the page.
-*/ -}}
 {{- $cfg := site.Params.analytics | default dict }}
 {{- $provider := $cfg.provider | default "" }}
 {{- if and $provider (ne .Params.analytics false) }}

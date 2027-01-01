@@ -1,18 +1,3 @@
-/**
- * Live Photos.
- *   - Desktop (fine pointer that can hover): hovering plays the clip muted.
- *   - Touch: press and hold plays it with sound until release. A hold never
- *     opens the browser's image menu, a drag or a link preview, and moving the
- *     finger (scrolling, swiping in the viewer) cancels it.
- *   - The LIVE button plays it with sound (keyboard accessible); press again to stop.
- * A clip that ends or fails returns to the still. Playback that actually
- * starts with sound announces itself, so other audible media on the page
- * pause (media focus); a muted fallback leaves them playing.
- * Reduced motion: no hover autoplay; explicit actions still work.
- *
- * The image viewer holds a Live Photo of its own; it sends STOP_EVENT to it
- * (and to the photo it opened from) before it swaps the clip or closes.
- */
 import { claimMediaFocus, onMediaFocus } from "./media-focus.js";
 import { claim } from "./content-ready.js";
 import { LIVE_PHOTO_STOP as STOP_EVENT } from "./events.js";
@@ -32,10 +17,10 @@ function setup(figure) {
   const badge = figure.querySelector(".live-photo-badge");
   if (!frame || !video || !badge) return;
 
-  let mode = null; // null | "preview" (muted) | "full" (with sound)
-  let press = null; // touch / pen press in progress: { id, x, y, timer }
-  let held = false; // the current press turned into a hold
-  let token = 0; // bumped by every start and stop: a stale play() result is ignored
+  let mode = null;
+  let press = null;
+  let held = false;
+  let token = 0;
 
   const cancelPress = () => {
     if (press) window.clearTimeout(press.timer);
@@ -58,7 +43,6 @@ function setup(figure) {
     try {
       video.currentTime = 0;
     } catch {
-      // Not seekable before metadata loads; playback starts at 0 anyway.
     }
     figure.classList.add("is-playing");
     badge.setAttribute("aria-pressed", "true");
@@ -66,10 +50,7 @@ function setup(figure) {
       await video.play();
       if (withSound && run === token) claimMediaFocus(video);
     } catch (error) {
-      // Rapid hover out and in: this attempt was aborted by a newer one.
       if (run !== token) return;
-      // A touch press is not a user activation until the finger lifts, so the
-      // first hold on a page may not play sound: play it muted instead.
       if (withSound && error?.name === "NotAllowedError") {
         video.muted = true;
         try {
@@ -88,7 +69,6 @@ function setup(figure) {
     stop();
     figure.dataset.state = "error";
   });
-  // A new clip (the viewer swapped it) gets a fresh chance to play.
   video.addEventListener("loadstart", () => {
     delete figure.dataset.state;
   });
@@ -99,7 +79,6 @@ function setup(figure) {
     stop();
   });
 
-  // Hover preview (muted).
   frame.addEventListener("pointerenter", (event) => {
     if (event.pointerType === "mouse" && canHover.matches && !reduceMotion.matches && !mode) start(false);
   });
@@ -107,7 +86,6 @@ function setup(figure) {
     if (event.pointerType === "mouse" && mode === "preview") stop();
   });
 
-  // Press and hold (touch / pen) plays with sound.
   frame.addEventListener("pointerdown", (event) => {
     if (event.pointerType === "mouse" || !event.isPrimary || event.target.closest(".live-photo-badge")) return;
     cancelPress();
@@ -134,16 +112,12 @@ function setup(figure) {
   frame.addEventListener("pointerup", release);
   frame.addEventListener("pointercancel", release);
 
-  // A hold plays the photo: no context menu ("Save image", "Open link"), no
-  // drag of the still, no text selection. CSS adds -webkit-touch-callout: none
-  // for iOS, which fires no contextmenu event.
   frame.addEventListener("contextmenu", (event) => {
     if (press || held || mode === "full") event.preventDefault();
   });
   frame.addEventListener("dragstart", (event) => event.preventDefault());
   for (const img of frame.querySelectorAll("img")) img.setAttribute("draggable", "false");
 
-  // A long press must not also open the viewer.
   frame.addEventListener("click", (event) => {
     if (held) {
       event.preventDefault();

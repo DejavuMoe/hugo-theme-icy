@@ -1,13 +1,6 @@
-/* Friends (blogroll): compact hairline cards, the avatar on the left and
-   the name centred in the space beside it. The description shows in a
-   floating card while the pointer rests on a friend (or keyboard focus
-   does); touch screens leave it out. */
-
 .friends {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Every row as tall as the tallest, so a name that wraps keeps all cards
-     the same height. */
   grid-auto-rows: 1fr;
   gap: var(--space-3);
   margin-block-end: var(--space-7);
@@ -39,8 +32,6 @@
   }
 }
 
-/* Rounded squares, not circles; a hairline inner ring keeps white avatars
-   from melting into the page. */
 .friend-avatar {
   flex-shrink: 0;
   inline-size: 2.75rem;
@@ -65,7 +56,6 @@
   min-inline-size: 0;
 }
 
-/* Up to two lines, so narrow cards never cut a name short. */
 .friend-name {
   display: -webkit-box;
   overflow: hidden;
@@ -82,7 +72,6 @@
   }
 }
 
-/* Hidden but still part of the link's name for screen readers. */
 .friend-description {
   position: absolute;
   inline-size: 1px;
@@ -92,8 +81,6 @@
   white-space: nowrap;
 }
 
-/* Floats above the card, over whatever is there, so nothing moves when it
-   appears. friends.js sets data-below when there is no room above. */
 @media (hover: hover) {
   .friend-description {
     --friend-tip-shift: 0.25rem;
@@ -114,7 +101,6 @@
     text-align: start;
     white-space: normal;
     clip-path: none;
-    /* Transparent, not hidden: screen readers still read it. */
     opacity: 0;
     pointer-events: none;
 

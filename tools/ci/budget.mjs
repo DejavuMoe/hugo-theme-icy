@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Size budgets (Node.js standard library only).
- *
- *   node tools/ci/budget.mjs exampleSite/public
- *
- * Fails (exit code 1) when:
- *   - any built page links more CSS or JS than its budget (gzip, summed over
- *     the files the page loads up front; on-demand scripts, vendored ones and
- *     assets/js/motion.js, are listed but not counted);
- *   - a demo media file, or all of them together, exceeds the media budget
- *     (exampleSite/content and exampleSite/assets).
- */
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -21,8 +9,8 @@ const KB = 1024;
 const MB = 1024 * KB;
 
 export const BUDGET = {
-  css: 24 * KB, // gzip, per page
-  js: 16 * KB, // gzip, per page
+  css: 24 * KB,
+  js: 16 * KB,
   mediaFile: 1.5 * MB,
   mediaTotal: 15 * MB,
 };
@@ -73,7 +61,7 @@ async function pageAssets(site) {
     const html = await fs.readFile(file, "utf8");
     const rel = path.relative(site, file).split(path.sep).join("/");
     const base = `https://site.invalid/${rel}`;
-    if (/<meta\s+http-equiv=["']?refresh/i.test(html)) continue; // alias redirects
+    if (/<meta\s+http-equiv=["']?refresh/i.test(html)) continue;
     let css = 0;
     let js = 0;
     for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {

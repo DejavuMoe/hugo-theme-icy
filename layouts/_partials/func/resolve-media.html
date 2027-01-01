@@ -1,25 +1,3 @@
-{{- /*
-  Resolve a media path used in content.
-
-  Lookup order: page bundle -> assets/ -> another page's bundle (site-root
-  path such as /posts/x/song.m4a) -> static/ -> remote URL.
-  Remote images are fetched once at build time (Hugo caches them) so their
-  size, placeholder and responsive variants can be computed; remote videos are
-  never downloaded.
-
-  Params (dict):
-    page      page whose bundle is searched first
-    src       path or URL as written by the author
-    kind      "image" (default) or "video"
-    label     shortcode / hook name, for error messages
-    position  .Position of the caller, for error messages (optional)
-
-  Returns dict:
-    url       URL to put in the page
-    resource  Hugo resource when one could be resolved (else nil)
-    width     intrinsic width  (0 when unknown)
-    height    intrinsic height (0 when unknown)
-*/ -}}
 {{- $src := .src | default "" | string | strings.TrimSpace }}
 {{- $kind := .kind | default "image" }}
 {{- $where := .position | default "" }}
@@ -39,21 +17,18 @@
   {{- end }}
   {{- if eq $kind "image" }}
     {{- with try (resources.GetRemote $src) }}
-      {{- /* GetRemote returns nothing, without an error, for a 404. */}}
       {{- with .Err }}
         {{- warnidf "icy-remote-fetch" "%s: could not fetch %q (%s); it renders from its URL without size information %s" $.label $src . $where }}
       {{- else }}
         {{- if not .Value }}{{ warnidf "icy-remote-fetch" "%s: %q was not found (404); it renders from its URL without size information %s" $.label $src $where }}{{ end }}
       {{- end }}
       {{- with .Value }}
-        {{- /* Publish fetched files under one tidy folder instead of the site root. */}}
         {{- $res = . | resources.Copy (printf "media/remote/%s%s" (md5 $src) .MediaType.FirstSuffix.FullSuffix) }}
       {{- end }}
     {{- end }}
   {{- end }}
 {{- else }}
   {{- $path := strings.TrimPrefix "./" $u.Path }}
-  {{- /* Page bundle, assets/, then a file in another page's bundle (func/find-resource.html). */}}
   {{- $res = (partial "func/find-resource.html" (dict "page" .page "path" $path)).resource }}
   {{- if $res }}
   {{- else }}

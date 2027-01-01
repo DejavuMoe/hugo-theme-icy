@@ -1,5 +1,3 @@
-/* Home: compact author intro, then recent posts. */
-
 .author-intro {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -47,8 +45,6 @@
   margin-block-end: var(--space-7);
 }
 
-/* Section head: the label on the start side, "all posts" on the end side,
-   above the date column it leads to. */
 .home-section-head {
   display: flex;
   align-items: baseline;
@@ -74,7 +70,6 @@
   }
 }
 
-/* Social links: icon buttons in a row. */
 .social-links {
   display: flex;
   flex-wrap: wrap;

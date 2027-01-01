@@ -1,21 +1,3 @@
-{{- /*
-  WeChat Official Account export panel (assets/js/modules/wechat.js).
-
-  page.html renders this only under `hugo server` on a site that set
-  params.wechat.enable: a published site carries none of it, neither markup
-  nor assets. Opening an article with #wechat in its address shows the panel:
-  a preview of the article as the WeChat editor keeps it (on a desktop,
-  tablet or phone screen, in light or dark mode), a button to copy it, and
-  the files to upload by hand.
-
-  params.wechat.baseURL — the site's public address. Under `hugo server` a
-  page only knows localhost, so links to the site's own pages are listed
-  with this address; without it they become plain text.
-
-  The words written into the copied article (image, references…) come from
-  i18n, in the page's language.
-  Context: the page.
-*/ -}}
 {{- $wechat := site.Params.wechat | default dict }}
 {{- $baseURL := $wechat.baseURL | default "" | string | strings.TrimSpace }}
 {{- if and $baseURL (not (findRE `^https?://[^/\s]+` $baseURL)) }}
@@ -46,11 +28,9 @@
   "noteLive" (T "wechatNoteLive")
   "noteExpanded" (T "wechatNoteExpanded")
 }}
-{{- /* tabindex: wechat.js gives the opened panel the focus, not its first button. */}}
 <dialog class="wechat" data-wechat tabindex="-1" aria-labelledby="wechat-title" data-base-url="{{ $baseURL }}" data-slug="{{ $slug }}">
   <header class="wechat-bar">
     <h2 class="wechat-title" id="wechat-title">{{ partial "icon.html" "wechat" }}{{ T "wechatTitle" }}</h2>
-    {{- /* The three screens WeChat's own layout check measures: wechat.js holds the widths. */}}
     <div class="wechat-switch" role="group" aria-label="{{ T "wechatView" }}">
       <button type="button" data-wechat-view="desktop" aria-pressed="true">{{ T "wechatDesktop" }}</button>
       <button type="button" data-wechat-view="tablet" aria-pressed="false">{{ T "wechatTablet" }}</button>
@@ -63,14 +43,12 @@
     <button class="wechat-copy" type="button" data-wechat-copy>
       {{- partial "icon.html" (dict "name" "copy" "class" "wechat-copy-idle") -}}
       {{- partial "icon.html" (dict "name" "check" "class" "wechat-copy-done") -}}
-      {{- /* All three labels share one cell, so the button is as wide as the longest and never changes size. */}}
       <span class="wechat-copy-label">
         <span data-wechat-copy-label>{{ T "wechatCopy" }}</span>
         <span aria-hidden="true">{{ T "wechatCopied" }}</span>
         <span aria-hidden="true">{{ T "wechatCopyFailed" }}</span>
       </span>
     </button>
-    {{- /* A dialog form closes the dialog natively; no script needed. */}}
     <form method="dialog">
       <button class="wechat-close" type="submit">{{ partial "icon.html" "close" }}<span class="visually-hidden">{{ T "wechatClose" }}</span></button>
     </form>

@@ -1,13 +1,4 @@
-/*
- * Code blocks + Chroma token colors (markup.highlight.noClasses = false).
- * Hand-written with light-dark() so highlighting follows the active scheme
- * without shipping two generated Chroma stylesheets.
- */
-
 .highlight {
-  /* Low-chroma ink tones: highlighting separates tokens without shouting.
-     At night they sit just under the code text (9.5:1 on the surface), at
-     6.5 to 8.2:1; attributes lean green there to stand apart from numbers. */
   --syntax-comment: light-dark(oklch(50% 0.005 260), oklch(72% 0.005 260));
   --syntax-keyword: light-dark(oklch(45% 0.11 300), oklch(76% 0.08 300));
   --syntax-string: light-dark(oklch(47% 0.09 150), oklch(76% 0.08 150));
@@ -26,7 +17,7 @@
     margin: 0;
     padding: 1em 1.25em;
     overflow-x: auto;
-    background: transparent !important; /* Chroma may emit an inline background */
+    background: transparent !important;
     font-size: var(--text-sm);
     line-height: 1.65;
     tab-size: 2;
@@ -36,7 +27,6 @@
     font-size: inherit;
   }
 
-  /* Line numbers / highlighted lines */
   & .hl {
     display: block;
     margin-inline: -1.25em;
@@ -54,7 +44,6 @@
     user-select: none;
   }
 
-  /* Tokens */
   & :is(.c, .ch, .cm, .c1, .cs, .cp, .cpf) { color: var(--syntax-comment); font-style: italic; }
   & :is(.k, .kc, .kd, .kn, .kp, .kr, .ow) { color: var(--syntax-keyword); }
   & :is(.kt, .nc, .nn) { color: var(--syntax-type); }
@@ -71,7 +60,6 @@
   & .err { color: var(--color-danger); }
 }
 
-/* ---- Code block frame: header (file name / language + copy) above the code ---- */
 .code-block {
   overflow: hidden;
   border: var(--rule);
@@ -83,7 +71,6 @@
     border-radius: 0;
   }
 
-  /* Plain blocks (no language → no Chroma wrapper) get the same insets. */
   & > pre {
     margin: 0;
     padding: 1em 1.25em;
@@ -99,10 +86,7 @@
   align-items: center;
   gap: var(--space-3);
   min-block-size: 2.125rem;
-  /* The copy button tucks into the corner: the same 4px from the top and
-     the end edge. */
   padding-inline: 1.25em 0.25rem;
-  /* A faint hairline between the header and the code. */
   border-block-end: 1px solid color-mix(in oklch, var(--color-rule) 70%, transparent);
   color: var(--color-text-muted);
   font-family: var(--font-mono);
@@ -156,7 +140,6 @@
   }
 }
 
-/* Icon: the copy glyph shrinks away while a check is drawn in its place. */
 .code-copy-icons {
   display: grid;
   inline-size: 1.15em;
@@ -199,9 +182,6 @@
   }
 }
 
-/* Label: only the current one takes space (so the pill hugs its text and
-   sits snug in the corner); the others overlay it, invisible. The current
-   one slides in from below while the previous one leaves upward. */
 .code-copy-labels {
   position: relative;
   display: inline-block;

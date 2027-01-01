@@ -1,11 +1,3 @@
-{{- /*
-  Sitemap of what crawlers may index. Left out: pages with
-  `robotsNoIndex = true` or `sitemap.disable = true`, protected pages, terms
-  without a public article and taxonomy indexes without a public term.
-  Aggregate pages (home, sections, terms) take the lastmod of their newest
-  dated public article (every article below them, not only the direct
-  children); without one there is no <lastmod> rather than year 0001.
-*/ -}}
 {{- $never := time.AsTime "1900-01-01" }}
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

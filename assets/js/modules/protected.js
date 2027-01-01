@@ -1,26 +1,3 @@
-/**
- * Unlock protected posts in the browser.
- *
- * Sealed page (production, after tools/protect/seal.mjs):
- *   #icy-protected-config  { version: 2, payload: "protected-content.plb", mediaBytes }
- *   #icy-protected-assets  { css?: { href, integrity }, js?: { src, integrity } }
- *                          (deferred post-unlock feature CSS/JS loaded only after
- *                          the password succeeds)
- *   PLB2 payload: "PLB2" | u32 header length | header JSON | AES-256-GCM ciphertext
- *                 AAD: "hugo-protected:v2:<route>"
- *                 plaintext: u32 manifest length | manifest JSON | html
- *                 Each referenced bundle asset lives in its own AES-256-GCM .plm
- *                 blob (shared across translations) decrypted only after the
- *                 password is verified, with live progress feedback.
- *   Also supports legacy PLB1 monolithic payloads.
- *
- * Unsealed page (hugo server): the build markers are still present, so the
- * password is checked against them and the source is shown as is — a preview
- * of the unlock flow for authors. Never deploy unsealed output.
- *
- * After deferred assets load and content renders, contentReady() lets every
- * feature enhance the new content.
- */
 import { contentReady } from "./content-ready.js";
 
 const MAGIC_V1 = "PLB1";
@@ -103,7 +80,6 @@ export function initProtected() {
       setState("working", text.textWorking);
       try {
         const result = await decryptPayload(payloadLoader, password);
-        // Password succeeded: load deferred feature CSS/JS and media blobs in parallel.
         const assetLoad = ensureUnlockAssets();
         let files = result.files;
         if (result.blobs?.length) {
@@ -124,7 +100,6 @@ export function initProtected() {
       return;
     }
 
-    // Unsealed development preview.
     const build = readJSON(buildRaw ? decodeBase64Text(buildRaw) : "");
     if (!build || sourceRaw == null) return fail(text.textUnavailable);
     if (password !== build.password) return fail(text.textWrong);
@@ -134,8 +109,6 @@ export function initProtected() {
     setState("done", "");
   });
 
-  // Release the decrypted files when the page is really discarded — not when
-  // it goes into the back/forward cache, where coming back must still work.
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted) for (const u of blobURLs.splice(0)) URL.revokeObjectURL(u);
   });
@@ -217,7 +190,6 @@ function createPayloadLoader(url) {
         ) throw new Error("format");
         return { header, ciphertext: bytes.subarray(8 + headerLength) };
       })().catch((error) => {
-        // A failed fetch must not pin the error for the page lifetime.
         pending = null;
         throw error;
       });
@@ -284,7 +256,6 @@ async function decryptMediaBlobs(blobs, onProgress) {
           key, ciphertext,
         ));
       } catch {
-        // Content payload already verified the password; a bad media blob is unavailable/corrupt, not a wrong password.
         throw new Error("format");
       }
       results[index] = { url: entry.url, name: entry.name, mime: entry.mime, bytes };
@@ -309,8 +280,6 @@ export function normalizeRoute(path) {
   return route.endsWith("/") ? route : `${route}/`;
 }
 
-// HTML srcset candidates: the URL runs to whitespace (so data: URIs keep their
-// commas), then a descriptor runs to the next comma.
 function parseSrcset(value) {
   const candidates = [];
   let i = 0;
@@ -360,8 +329,6 @@ function rewriteReferences(root, assets) {
         return hit ? hit.value + (space === -1 ? "" : candidate.slice(space)) : candidate;
       }).join(", "));
     }
-    // Live Photos keep their clip in data-live-video; other data-* attributes
-    // may hold a bundle URL as well.
     for (const attribute of [...el.attributes]) {
       if (!attribute.name.startsWith("data-")) continue;
       const hit = swap(attribute.value);

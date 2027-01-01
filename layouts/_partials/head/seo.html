@@ -1,14 +1,3 @@
-{{- /*
-  Search and social metadata.
-  - robots: noindex outside production and on pages with `robotsNoIndex = true`
-    (absence of the tag means "index, follow").
-  - Site verification: params.verification.{google, bing, yandex, baidu, naver}.
-  - Open Graph + Twitter Card. Regular pages of mainSections are articles
-    (published/modified time, section, up to 6 tags); everything else is a
-    website. The preview image comes from func/social-image.html.
-  og:url is written with the canonical link (head/location.html).
-  Context: the page.
-*/ -}}
 {{- $description := partialCached "func/description.html" . .Path .Language.Lang }}
 {{- $protected := .Params.protected.enabled }}
 {{- if $protected }}
@@ -29,7 +18,6 @@
   {{- end }}
 {{- end }}
 
-{{- /* Open Graph */}}
 {{- $title := cond .IsHome site.Title (partial "func/title.html" . | default site.Title) }}
 {{- $locale := replace (site.Language.Locale | default site.Language.Lang) "-" "_" }}
 {{- $isArticle := and .IsPage (in site.MainSections .Type) (not $protected) }}
@@ -65,7 +53,6 @@
   {{- end }}
 {{- end }}
 
-{{- /* Twitter / X Card */}}
 <meta name="twitter:card" content="{{ cond (not $image) "summary" "summary_large_image" }}">
 <meta name="twitter:title" content="{{ $title | plainify }}">
 {{- with $description }}

@@ -4,7 +4,6 @@
 {{- if ne $home.intro false }}
   {{ partial "author-intro.html" . }}
 {{- else }}
-  {{- /* Without the intro (its title is the page's h1) the page still has one. */}}
 <h1 class="visually-hidden">{{ site.Title }}</h1>
 {{- end }}
 
@@ -12,7 +11,6 @@
 
 {{- $posts := where site.RegularPages "Type" "in" site.MainSections }}
 {{- $posts = where $posts "Params.hiddenInHomeList" "!=" true }}
-{{- /* Not `default`: it would turn 0 ("all posts") into 8. */}}
 {{- $count := 8 }}
 {{- if ne $home.recentCount nil }}{{ $count = int $home.recentCount }}{{ end }}
 {{- with $posts }}

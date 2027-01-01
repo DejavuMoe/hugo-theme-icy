@@ -1,16 +1,3 @@
-{{- /*
-  Build the two search index files once per build (call with partialCached).
-
-    meta.<hash>.json     [{ t: title, u: url, d: "YYYY-MM-DD", g: [tags], s: summary }]
-    content.<hash>.json  [ "plain text of entry 0", "plain text of entry 1", … ]  (same order)
-
-  The meta index is small and loads first; the content index loads at low
-  priority. Excluded: pages with `searchHidden = true`, protected
-  pages, and pages without a permalink (drafts are only rendered with
-  --buildDrafts).
-
-  Returns dict: meta / content (each dict url, integrity), count.
-*/ -}}
 {{- $meta := slice }}
 {{- $content := slice }}
 {{- $limit := int (site.Params.search.contentLimit | default 20000) }}

@@ -1,16 +1,3 @@
-{{- /*
-  Repository metadata from the host's REST API, fetched at build time.
-    github.com           -> api.github.com/repos/<owner>/<repo>
-    any other host       -> <host>/api/v1/repos/<owner>/<repo> (Forgejo / Gitea)
-  Responses are cached by Hugo's getresource cache (set caches.getresource
-  maxAge, e.g. "24h", in the site config). The HUGO_GITHUB_TOKEN environment
-  variable (a read-only token, set as a secret in CI) raises GitHub's limit of
-  60 anonymous requests an hour. Tokens never go in the site config. A failed fetch logs a warning (id icy-remote-fetch)
-  and returns what the URL alone tells (owner, name, link).
-
-  Params (dict): url, position. Returns dict:
-    url owner name description language stars forks license archived updated ok
-*/ -}}
 {{- $raw := .url | strings.TrimSpace | strings.TrimSuffix "/" | strings.TrimSuffix ".git" }}
 {{- $u := urls.Parse $raw }}
 {{- $parts := split (strings.Trim $u.Path "/") "/" }}
@@ -31,7 +18,6 @@
 {{- end }}
 
 {{- with try (resources.GetRemote $api (dict "headers" $headers)) }}
-  {{- /* GetRemote returns nothing, without an error, for a 404. */}}
   {{- with .Err }}
     {{- warnidf "icy-remote-fetch" "repo shortcode: could not fetch %s (%s); showing a link-only card %s" $api . $.position }}
   {{- else }}

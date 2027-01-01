@@ -1,12 +1,3 @@
-{{- /*
-  repo — card for a GitHub or Forgejo/Gitea repository (metadata fetched at
-  build time; see func/repo-meta.html).
-
-    {{< repo url="https://github.com/gohugoio/hugo" >}}
-
-  Params: url (required), title (override the name), description (override).
-  Several cards side by side: wrap them in {{< repo-grid >}}…{{< /repo-grid >}}.
-*/ -}}
 {{- if .IsNamedParams }}
   {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "repo" "allowed" (slice "url" "title" "description")) }}
 {{- end }}
@@ -45,4 +36,4 @@
   </span>{{ "<!--/ui-->" | safeHTML }}
   {{- end }}
 </a>
-{{- /* chomp trailing newline */ -}}
+{{- "" -}}

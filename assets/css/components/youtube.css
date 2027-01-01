@@ -1,5 +1,3 @@
-/* Lite YouTube embed: self-hosted poster, the player loads on click. */
-
 .youtube {
   margin: 0;
 
@@ -20,7 +18,6 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-m);
-  /* The same dark plate as the video player, in either color scheme. */
   background-color: oklch(12% 0 0);
   color: oklch(100% 0 0);
   color-scheme: dark;
@@ -55,7 +52,6 @@
   }
 }
 
-/* The same frosted play disc as the video player. */
 .youtube-play {
   position: absolute;
   inset: 0;
@@ -66,7 +62,6 @@
   margin: auto;
   border: 0;
   border-radius: var(--radius-full);
-  /* Frosted glass: reads on light and dark footage alike. */
   background-color: oklch(100% 0 0 / 0.72);
   color: oklch(22% 0 0);
   box-shadow:

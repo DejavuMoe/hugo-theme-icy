@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Print the Lighthouse scores (one run per page) as a Markdown table, and
- * add it to the GitHub Actions job summary when there is one.
- */
 import { appendFileSync, readFileSync } from "node:fs";
 import process from "node:process";
 

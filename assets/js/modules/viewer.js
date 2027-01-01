@@ -1,24 +1,8 @@
-/**
- * Image viewer on a native <dialog>.
- *
- * Every `a[data-viewer]` on the page (Markdown images, figures, gallery tiles,
- * Live Photo stills) joins one sequence in document order. Without JS those
- * links just open the full image. The dialog provides the top layer, Escape
- * to close and focus restoration; this module adds navigation (buttons,
- * arrow keys, Home/End, drags), neighbour preloading and backdrop dismissal.
- * How the photo gets from one place to another, drags included, is
- * viewer-motion.js; until that is loaded the dialog just opens and changes.
- *
- * A still with `data-live-video` (a Live Photo with zoom on) is shown as a Live
- * Photo: the dialog's own `[data-viewer-live]` element gets the still and the
- * clip, and live-photo.js plays it (hover, press and hold, LIVE button).
- */
 import { claim } from "./content-ready.js";
 import { LIVE_PHOTO_STOP as LIVE_STOP } from "./events.js";
 import { isRTL } from "./dom.js";
 import { whenMotion } from "./motion-kit.js";
 
-/** Snapshot of visible viewer links in document order, taken when the viewer opens. */
 function collectItems(activeLink) {
   return [...document.querySelectorAll("a[data-viewer]")]
     .filter((link) => link === activeLink || link.checkVisibility?.() !== false)
@@ -39,8 +23,6 @@ function collectItems(activeLink) {
 }
 
 export function initViewer() {
-  // One delegated listener per page, so links added later (unlocked protected
-  // content) join the sequence without re-initialising.
   const [dialog] = claim(document, "[data-viewer-dialog]", "viewer");
   if (!dialog) return;
 
@@ -56,12 +38,10 @@ export function initViewer() {
 
   const stopLive = () => live?.dispatchEvent(new CustomEvent(LIVE_STOP));
 
-  // Track pinch-zoom so zoomed images can pan horizontally without triggering swipe navigation.
   const isZoomed = () => (window.visualViewport?.scale ?? 1) > 1.05;
   const syncZoom = () => dialog.toggleAttribute("data-zoomed", isZoomed());
   window.visualViewport?.addEventListener("resize", syncZoom);
 
-  // The Live Photo frame is sized in CSS from the still's proportions.
   const setLiveSize = (width, height) => {
     if (!width || !height) return;
     live.style.setProperty("--ratio", String(width / height));
@@ -119,7 +99,6 @@ export function initViewer() {
       image.src = item.href;
       image.alt = item.alt;
       if (!sameSrc) {
-        // The picture already on the page stands in until the full one is here.
         if (!motion?.reserve(item)) dialog.dataset.state = "loading";
         const finish = (ok) => {
           if (token !== showToken) return;
@@ -147,7 +126,6 @@ export function initViewer() {
     }
   };
 
-  /** In a right-to-left page the next photo is the one on the left. */
   const toward = (side) => index + (isRTL(dialog) ? -side : side);
 
   whenMotion(({ createMotion }) => {
@@ -159,7 +137,6 @@ export function initViewer() {
       current: () => items[index],
       neighbour: (side) => (items.length > 1 ? items[wrapped(toward(side))] : null),
       turn: (side) => show(toward(side)),
-      // While pinch-zoomed, a drag pans the magnified photo.
       mayDrag: () => {
         syncZoom();
         return !isZoomed();
@@ -172,7 +149,6 @@ export function initViewer() {
     if (!link || event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    // The photo on the page stops; the viewer's copy takes over.
     link.closest("[data-live-photo]")?.dispatchEvent(new CustomEvent(LIVE_STOP));
     const start = () => {
       items = collectItems(link);
@@ -185,7 +161,6 @@ export function initViewer() {
     else start();
   });
 
-  // To photo i, which comes from the side it is on.
   const go = (i, keyboard) => {
     if (i === index) return;
     const change = () => show(i);
@@ -209,7 +184,6 @@ export function initViewer() {
     }
   });
 
-  // Backdrop / empty-stage click closes (fallback for closedby="any").
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog || event.target === live || event.target.classList.contains("viewer-stage")) dialog.close();
   });

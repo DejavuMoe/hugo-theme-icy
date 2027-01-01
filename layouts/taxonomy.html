@@ -1,7 +1,5 @@
 {{ define "main" }}
 {{- partial "assets/use.html" (dict "page" . "feature" "entries") }}
-{{- /* Protected posts are not counted, and terms with only protected posts
-     never surface. */}}
 {{- $terms := slice }}
 {{- range .Data.Terms.ByCount }}
   {{- $count := len (where .Pages "Params.protected.enabled" "!=" true) }}
@@ -9,17 +7,6 @@
     {{- $terms = $terms | append (dict "page" .Page "count" $count "name" (lower .Page.LinkTitle)) }}
   {{- end }}
 {{- end }}
-{{- /* An index by initial (A–Z, 0–9; anything else under "#"), names sorted
-     within each group.
-
-     Chinese names on a Simplified Chinese site go under the initial of their
-     pinyin, as in a Chinese book index. Hugo's sort collates by the site
-     language — pinyin order for zh-Hans — so a name's first character is
-     sorted together with the first character of each initial in that order
-     (found by sorting every CJK character with Hugo and checking against a
-     pinyin dictionary: 3748 of the 3755 most common characters land right;
-     the rest are polyphones). A term page can set `initial = 'C'` in its
-     front matter to override the guess. */}}
 {{- $lang := lower (or site.Language.Locale site.Language.Lang) }}
 {{- $pinyin := and (hasPrefix $lang "zh") (not (findRE `hant|tw|hk|mo` $lang)) }}
 {{- $letters := split "A B C D E F G H J K L M N O P Q R S T W X Y Z" " " }}
@@ -52,9 +39,6 @@
 
 {{- partial "page-intro.html" (dict "page" .) }}
 
-{{- /* A book-style index, as at the back of a book: groups by initial flow
-     through columns; each tag is a row — name, a dotted leader, the number
-     of posts. Groups never split across columns. */}}
 <div class="term-index">
 {{- range $keys }}
 {{- $group := index $groups . }}

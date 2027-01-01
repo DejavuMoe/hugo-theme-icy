@@ -1,14 +1,3 @@
-{{- /*
-  Changelog: `layout = "changelog"` in front matter, entries in `changes`:
-
-    changes:
-      - date: 2026-08-14
-        title: Switched comments to a self-hosted service
-        summary: Optional, inline **Markdown**.
-
-  Entries are grouped by year (newest first) with the same hanging years as
-  the archive. The page's own Markdown sits above the list.
-*/ -}}
 {{ define "main" }}
 {{- range slice "entries" "changelog" }}{{ partial "assets/use.html" (dict "page" $ "feature" .) }}{{ end }}
 <header class="page-heading">

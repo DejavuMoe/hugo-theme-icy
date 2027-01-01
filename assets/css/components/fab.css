@@ -1,8 +1,3 @@
-/*
- * Floating buttons (bottom end corner): back to top on every page, the
- * contents button on narrow article pages. Same shape as the other round
- * controls: hairline ring, raised paper, soft shadow.
- */
 .fab {
   --fab-size: 2.75rem;
   --fab-inset: max(var(--space-4), env(safe-area-inset-bottom));
@@ -37,8 +32,6 @@
   }
 }
 
-/* Back to top: rises in once the reader is a screen down; the ring around
-   it fills with reading progress. */
 .back-to-top {
   opacity: 0;
   translate: 0 0.5rem;
@@ -69,9 +62,6 @@
   rotate: -90deg;
   pointer-events: none;
 
-  /* Dash lengths in user units (px = user unit in SVG): the circle's real
-     circumference, 2π × 21. A unitless calc() here (with pathLength="1") is
-     dropped by Firefox, which left the ring always full. */
   & circle {
     --ring: 131.95px;
 
@@ -81,17 +71,14 @@
     stroke-linecap: round;
     stroke-dasharray: var(--ring);
     stroke-dashoffset: calc(var(--ring) * (1 - var(--progress, 0)));
-    transition: stroke-dashoffset 120ms linear;
   }
 }
 
 @supports selector(:popover-open) {
-  /* Narrow article pages also show the contents button: stack above it. */
   .page-grid:has(> .toc-fab) > .back-to-top {
     inset-block-end: calc(var(--fab-inset) + var(--fab-size) + var(--space-2));
   }
 
-  /* Wide: the contents live in the rail; back to top takes the corner. */
   @container page (inline-size >= 75rem) {
     .page-grid:has(> .toc-fab) > .back-to-top {
       inset-block-end: var(--fab-inset);

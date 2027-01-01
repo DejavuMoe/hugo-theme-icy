@@ -1,27 +1,21 @@
-{{- /* Order matters: charset first, color-scheme meta + init script before any stylesheet. */ -}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{{- /* Opt in to OS text scaling (Chromium 146+). Never set a root font-size in CSS. */}}
 <meta name="text-scale" content="scale">
 {{ partial "head/color-scheme.html" . }}
 {{- partialCached "head/motion-script.html" . "motion-script" }}
 {{- partialCached "head/style.html" . "style" }}
 
 <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ printf "%s | %s" (partial "func/title.html" .) site.Title }}{{ end }}</title>
-{{- /* Canonical address and og:url: page 2 and on of a paginated list are their own. */}}
 {{- partial "head/location.html" . }}
 {{- with partialCached "func/description.html" . .Path .Language.Lang }}
 <meta name="description" content="{{ . }}">
 {{- end }}
-{{- /* The feed of the page (section, term), else the site's. */}}
 {{- $ownRSS := .OutputFormats.Get "rss" }}
 {{- $rss := $ownRSS | default (site.Home.OutputFormats.Get "rss") }}
 {{- with $rss }}
   {{- $rssTitle := cond (and $ownRSS (not $.IsHome)) (printf "%s | %s" (partial "func/title.html" $) site.Title) site.Title }}
 <link rel="alternate" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ $rssTitle }}">
 {{- end }}
-{{- /* Translations, this page included (hreflang annotations must be
-     reciprocal), and x-default: the default language's version. */}}
 {{- if and (ne .Kind "404") (gt (len .AllTranslations) 1) }}
   {{- $default := hugo.Sites.Default.Language.Lang }}
   {{- range .AllTranslations }}
@@ -33,7 +27,6 @@
 {{- end }}
 {{ partial "head/identity.html" . }}
 
-{{- /* Deferred until the page body has rendered, so every registered feature is known. */}}
 {{- $deferKey := printf "icy-assets:%s" .RelPermalink }}
 {{- $deferData := dict "page" . }}
 {{- with (templates.Defer (dict "key" $deferKey "data" $deferData)) }}

@@ -1,15 +1,3 @@
-{{- /*
-  Find a file that a page refers to.
-
-  Lookup order: page bundle -> assets/ -> another page's bundle (site-root
-  path such as /posts/x/song.m4a, possibly in a subfolder of that bundle:
-  /friends/img/a.webp for bundle /friends; the path is walked up until a page
-  owns the remainder as a resource).
-
-  Params (dict): page (searched first), path (as written, "./" allowed).
-  Returns dict: resource (the Hugo resource, or false), base (the page whose
-  bundle holds it when that is another page, else false).
-*/ -}}
 {{- $path := strings.TrimPrefix "./" (.path | string) }}
 {{- $res := false }}
 {{- $base := false }}

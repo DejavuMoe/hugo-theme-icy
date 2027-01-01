@@ -1,12 +1,3 @@
-{{- /*
-  figure — one image with an optional title and caption (overrides Hugo's built-in).
-
-    {{< figure src="photo.jpg" alt="…" caption="Markdown *caption*" >}}
-
-  Params: src (required), alt, title, caption (Markdown), link, align
-  (center|left|right), class, width, height, zoom (true|false), zoomSrc.
-  width/height override the size read from the file.
-*/ -}}
 {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "figure" "allowed" (slice "src" "alt" "title" "caption" "link" "align" "class" "width" "height" "zoom" "zoomSrc")) }}
 {{- $media := partial "func/resolve-media.html" (dict "page" .Page "src" (.Get "src") "label" "figure shortcode" "position" .Position) }}
 {{- with .Get "width" }}{{ $media = merge $media (dict "width" (int .)) }}{{ end }}

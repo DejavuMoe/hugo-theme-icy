@@ -1,15 +1,4 @@
-/**
- * Audio players (`music`) and playlists.
- *
- * Standalone [data-audio-player] elements swap native controls for theme
- * controls via enhance(). Inside a [data-playlist], all rows share ONE hidden
- * <audio> deck so advancing to the next track reuses the same user-gestured
- * element (required for continuous playback on iOS WebKit), while each row's
- * native <audio> element stays in the markup for no-JS fallback and lazy
- * duration metadata. A row left mid-track picks up there when it is chosen
- * again; one that played to its end starts over.
- */
-import { enhance, formatTime } from "./media-transport.js";
+import { createProgressTicker, enhance, formatTime } from "./media-transport.js";
 import { claimMediaFocus, onMediaFocus } from "./media-focus.js";
 import { claim } from "./content-ready.js";
 
@@ -29,7 +18,6 @@ function setupPlaylist(list) {
   const roots = [...list.querySelectorAll("[data-audio-player]")];
   const rows = [];
   for (const root of roots) {
-    // Mark as claimed so the standalone pass skips playlist rows.
     root.dataset.icyAudio = "1";
     const native = root.querySelector("audio");
     if (!native) continue;
@@ -50,7 +38,7 @@ function setupPlaylist(list) {
       seek,
       current: root.querySelector("[data-current]"),
       duration: root.querySelector("[data-duration]"),
-      resume: 0, // where the deck was when this row was left
+      resume: 0,
     });
   }
   if (!rows.length) return;
@@ -60,6 +48,9 @@ function setupPlaylist(list) {
   let active = -1;
   let seeking = false;
   let seekFrame = 0;
+  let lastCurSec = -1;
+  let lastDurSec = -1;
+  let lastSeekVal = "";
 
   const activeRow = () => (active >= 0 ? rows[active] : null);
 
@@ -72,18 +63,32 @@ function setupPlaylist(list) {
     }
   };
 
-  const renderTime = () => {
+  const renderTime = (forceText = false) => {
     const row = activeRow();
     if (!row) return;
     const total = deck.duration;
     const now = seeking && Number.isFinite(total) ? (Number(row.seek.value) / SEEK_MAX) * total : deck.currentTime;
-    if (row.current) row.current.textContent = formatTime(now);
-    if (row.duration && Number.isFinite(total)) row.duration.textContent = formatTime(total);
+    const curSec = Number.isFinite(now) ? Math.floor(now) : -1;
+    const durSec = Number.isFinite(total) ? Math.floor(total) : -1;
+    const textChanged = forceText || curSec !== lastCurSec || durSec !== lastDurSec;
+    if (textChanged) {
+      lastCurSec = curSec;
+      lastDurSec = durSec;
+      if (row.current) row.current.textContent = formatTime(now);
+      if (row.duration && Number.isFinite(total)) row.duration.textContent = formatTime(total);
+    }
     if (row.seek) {
-      const ratio = Number.isFinite(total) && total > 0 ? now / total : 0;
-      if (!seeking) row.seek.value = String(Math.round(ratio * SEEK_MAX));
-      row.seek.style.setProperty("--progress", `${(Number(row.seek.value) / SEEK_MAX) * 100}%`);
-      row.seek.setAttribute("aria-valuetext", `${formatTime(now)} / ${formatTime(total)}`);
+      const ratio = Number.isFinite(total) && total > 0 ? Math.min(1, Math.max(0, now / total)) : 0;
+      const pct = seeking ? (Number(row.seek.value) / SEEK_MAX) * 100 : ratio * 100;
+      if (!seeking) {
+        const nextVal = String(Math.round(ratio * SEEK_MAX));
+        if (nextVal !== lastSeekVal) {
+          row.seek.value = nextVal;
+          lastSeekVal = nextVal;
+        }
+      }
+      row.seek.style.setProperty("--progress", `${pct.toFixed(3)}%`);
+      if (textChanged) row.seek.setAttribute("aria-valuetext", `${formatTime(now)} / ${formatTime(total)}`);
     }
   };
 
@@ -102,6 +107,9 @@ function setupPlaylist(list) {
       prev.root.classList.remove("is-loading");
     }
     active = index;
+    lastCurSec = -1;
+    lastDurSec = -1;
+    lastSeekVal = "";
     rows.forEach((row, i) => {
       row.root.classList.toggle("is-current", i === index);
     });
@@ -171,17 +179,18 @@ function setupPlaylist(list) {
         if (active !== i) return;
         seeking = true;
         if (!seekFrame) seekFrame = requestAnimationFrame(() => seekTo(false));
-        renderTime();
+        renderTime(true);
       });
       row.seek.addEventListener("change", () => {
         if (active !== i) return;
         cancelAnimationFrame(seekFrame);
         seekTo(true);
         seeking = false;
+        lastSeekVal = row.seek.value;
+        renderTime(true);
       });
     }
 
-    // Native <audio> provides lazy duration metadata for rows before they play.
     row.native.addEventListener("loadedmetadata", () => {
       if (row.duration && Number.isFinite(row.native.duration) && active !== i) {
         row.duration.textContent = formatTime(row.native.duration);
@@ -227,17 +236,25 @@ function setupPlaylist(list) {
     renderPlay(row, false);
     if (row.root.classList.contains("has-started")) playFrom(active + 1);
   });
-  for (const type of ["timeupdate", "durationchange", "loadedmetadata", "seeked"]) {
-    deck.addEventListener(type, renderTime);
+  deck.addEventListener("timeupdate", () => renderTime(false));
+  for (const type of ["durationchange", "loadedmetadata", "seeked"]) {
+    deck.addEventListener(type, () => renderTime(true));
   }
   deck.addEventListener("progress", renderBuffered);
   deck.addEventListener("loadedmetadata", renderBuffered);
+
+  createProgressTicker({
+    media: deck,
+    target: list,
+    onFrame: () => {
+      if (!seeking) renderTime(false);
+    },
+  });
 
   onMediaFocus((owner) => {
     if (owner !== deck && !deck.paused && !deck.muted) deck.pause();
   });
 
-  // Lazy durations: fetch metadata on per-row native elements once near the viewport.
   const observer = new IntersectionObserver((entries) => {
     if (!entries.some((e) => e.isIntersecting)) return;
     observer.disconnect();

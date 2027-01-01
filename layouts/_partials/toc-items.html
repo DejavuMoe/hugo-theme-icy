@@ -1,8 +1,3 @@
-{{- /*
-  Recursive TOC list. Levels below 2 (an h1 in content) are flattened into
-  their children; levels above maxLevel are dropped.
-  Params (dict): headings, maxLevel
-*/ -}}
 {{- $max := .maxLevel }}
 {{- $items := slice }}
 {{- range .headings }}

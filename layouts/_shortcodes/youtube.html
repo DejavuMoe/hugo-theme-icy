@@ -1,17 +1,3 @@
-{{- /*
-  youtube — privacy-friendly YouTube embed (overrides Hugo's built-in).
-
-    {{< youtube id="aqz-KE-bpKQ" title="…" start="30" >}}
-
-  The thumbnail is fetched once at build time and served from this site, so
-  nothing is requested from Google until the reader clicks; then a
-  youtube-nocookie.com player loads. If YouTube is unreachable, the reader
-  gets a message with Retry and a direct link. Without JS the poster links to
-  YouTube.
-
-  Params: id (required, 11 characters), title, start, end (seconds),
-  poster (custom poster instead of YouTube's thumbnail).
-*/ -}}
 {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "youtube" "allowed" (slice "id" "title" "start" "end" "poster")) }}
 {{- $id := .Get "id" | default "" }}
 {{- if not (findRE `^[A-Za-z0-9_-]{11}$` $id) }}
@@ -26,13 +12,11 @@
 {{- $title := .Get "title" | default (T "youtubeVideo") }}
 {{- partial "assets/use.html" (dict "page" .Page "feature" "youtube") }}
 
-{{- /* Poster: custom, else YouTube's maxres/hq thumbnail (fetched at build time). */}}
 {{- $poster := false }}
 {{- $posterURL := "" }}
 {{- with .Get "poster" }}
   {{- $m := partial "func/resolve-media.html" (dict "page" $.Page "src" . "label" "youtube shortcode" "position" $.Position) }}
   {{- $poster = $m.resource }}
-  {{- /* static/ files and remote URLs that could not be fetched have no resource: use the URL as is. */}}
   {{- if not $poster }}{{ $posterURL = $m.url }}{{ end }}
 {{- else }}
   {{- range slice "maxresdefault" "hqdefault" }}
@@ -42,15 +26,8 @@
       {{- end }}
     {{- end }}
   {{- end }}
-  {{- /* No thumbnail (YouTube unreachable from the build server, rate-limited…):
-       a plain poster with the play button. Warn (id icy-remote-fetch, which a
-       --panicOnWarning CI may list in ignoreLogs). Pass poster= to pin one. */}}
   {{- if not $poster }}{{ warnidf "icy-remote-fetch" "youtube shortcode: could not fetch the thumbnail of %q; showing a plain poster %s" $id $.Position }}{{ end }}
 {{- end }}
-{{- /* The poster is converted to WebP at its own size: only one wider than 1280px
-     is scaled down (hqdefault is 480px wide and stays so; upscaling it adds
-     bytes, not detail). The <img> reports the size it really has; the frame
-     keeps its 16:9 shape (CSS) either way. */}}
 {{- $posterWidth := 1280 }}
 {{- $posterHeight := 720 }}
 {{- with $poster }}

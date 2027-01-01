@@ -1,13 +1,7 @@
-/**
- * Opening and closing details blocks in browsers without `interpolate-size`
- * (Firefox, Safari), where the CSS in details.css has nothing to animate: the
- * page below slides to its place instead of jumping. The native disclosure
- * does the rest, including keeping one block of an accordion open.
- */
 import { duration, fadeAway, settle } from "./motion.js";
 import { prefersReducedMotion } from "./dom.js";
 
-const leaving = new WeakMap(); // card -> takes away its text, still fading out
+const leaving = new WeakMap();
 
 export function initDetails() {
   if (CSS.supports("interpolate-size", "allow-keywords")) return;
@@ -17,7 +11,6 @@ export function initDetails() {
     event.preventDefault();
     const card = summary.parentElement;
     const name = card.getAttribute("name");
-    // Opening one block of an accordion closes the open one.
     const partner = name && !card.open && document.querySelector(`.details[open][name="${CSS.escape(name)}"]`);
     const text = (block) => block.querySelector(".details-content");
     const content = text(card);

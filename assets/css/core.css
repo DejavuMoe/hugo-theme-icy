@@ -1,14 +1,3 @@
-/*
- * Icy — core stylesheet, loaded on every page (bundled by css.Build).
- *
- * Cascade layers, lowest priority first. Selectors inside layers stay
- * low-specificity; layer order decides conflicts. Site authors can override
- * anything with unlayered CSS.
- *
- * Only site-wide styles live here. Page-specific components are separate
- * feature bundles (assets/css/features/*.css) that join the `components`
- * layer and load only where used — see layouts/_partials/assets/registry.html.
- */
 @layer reset, tokens, base, layout, components, utilities;
 
 @import "base/reset.css" layer(reset);
@@ -23,5 +12,4 @@
 
 @import "base/utilities.css" layer(utilities);
 
-/* Top-level at-rules that do not belong in a layer. */
 @import "base/view-transitions.css";

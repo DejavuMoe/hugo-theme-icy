@@ -1,11 +1,3 @@
-{{- /*
-  The site's publisher as a schema.org node, shared by the home page and every
-  article so all describe the same entity (call with partialCached).
-    params.schema.publisherType  "Person" (default, a personal blog) | "Organization"
-    params.schema.sameAs         profile URLs; default: http(s) links in params.social
-  A Person is named after params.author.name and carries the brand icon as
-  "image"; an Organization is named after the site and carries it as "logo".
-*/ -}}
 {{- $schema := site.Params.schema | default dict }}
 {{- $type := $schema.publisherType | default "Person" }}
 {{- if not (in (slice "Person" "Organization") $type) }}

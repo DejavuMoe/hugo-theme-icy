@@ -1,5 +1,3 @@
-/* Repository cards. */
-
 .prose > .repo-card,
 .prose > .repo-grid {
   margin-block: 1.25em;
@@ -30,7 +28,6 @@
     border-color: var(--color-text-faint);
   }
 
-  /* No external-link arrow inside cards. */
   &::after {
     content: none !important;
   }
@@ -65,7 +62,6 @@
   font-weight: var(--weight-regular);
   transition: color var(--duration-quick) var(--ease-out);
 
-  /* Owner and name light up together. */
   .repo-card:hover & {
     color: var(--color-accent);
   }
@@ -86,8 +82,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Anchored to the bottom of the card so sibling cards in a grid align even
-   when descriptions differ in length. */
 .repo-meta {
   display: flex;
   flex-wrap: wrap;
@@ -115,8 +109,6 @@
   }
 }
 
-/* Narrow cards (multi-column grids and phones) give the update date its own
-   row so sibling cards share a two-line footer instead of wrapping unevenly. */
 @container repo-card (inline-size < 26rem) {
   .repo-meta {
     column-gap: var(--space-3);

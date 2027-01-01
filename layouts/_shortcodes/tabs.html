@@ -1,18 +1,3 @@
-{{- /*
-  tabs — tabbed panels. The tab bar is built at build time from the nested
-  `tab` titles, so the layout is final before any script runs; tabs.js only
-  switches panels (arrow keys, Home/End, roving tabindex).
-  Inactive panels use hidden="until-found": find-in-page still reaches them
-  (and switches to that tab). Without JavaScript every panel is shown with
-  its own title.
-
-    {{< tabs label="Install" >}}
-      {{< tab title="npm" >}}…{{< /tab >}}
-      {{< tab title="pnpm" >}}…{{< /tab >}}
-    {{< /tabs >}}
-
-  Params: label (accessible name of the tab list), default (tab number, 1-based).
-*/ -}}
 {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "tabs" "allowed" (slice "label" "default")) }}
 {{- $inner := .Inner | strings.TrimSpace }}
 {{- $titles := .Store.Get "titles" | default slice }}

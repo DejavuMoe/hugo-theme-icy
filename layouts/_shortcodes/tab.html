@@ -1,7 +1,3 @@
-{{- /*
-  tab — one panel of a `tabs` block.
-  Params: title (required, inline Markdown).
-*/ -}}
 {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "tab" "allowed" (slice "title")) }}
 {{- if or (not .Parent) (ne .Parent.Name "tabs") }}
   {{- errorf "tab shortcode must be nested inside tabs: %s" .Position }}

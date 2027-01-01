@@ -1,11 +1,5 @@
-/**
- * Anchored placement for small fixed-position cards (footnote previews, QR
- * codes): centred on the anchor, kept GAP px inside the viewport, on the
- * preferred side unless only the other side has room.
- */
 const GAP = 8;
 
-/** Places el next to anchor; returns the side used, "above" or "below". */
 export function placeNear(anchor, el, preferAbove) {
   const a = anchor.getBoundingClientRect();
   const { width, height } = el.getBoundingClientRect();

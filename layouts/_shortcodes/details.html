@@ -1,14 +1,3 @@
-{{- /*
-  details — a collapsible section on native <details> (overrides Hugo's built-in).
-
-    {{< details summary="Why native?" >}}Markdown content{{< /details >}}
-
-  Consecutive blocks stack as one group of cards. Blocks sharing a `name` form an
-  accordion: the browser keeps one of them open at a time, without script.
-  Names are scoped to the page, so groups in different articles never meet.
-
-  Params: summary (required, inline Markdown), name, open (true|false), class.
-*/ -}}
 {{- partial "func/shortcode-params.html" (dict "ctx" . "name" "details" "allowed" (slice "summary" "name" "open" "class")) }}
 {{- $summary := .Get "summary" }}
 {{- if not $summary }}{{ errorf "details shortcode: summary is required: %s" .Position }}{{ end }}
